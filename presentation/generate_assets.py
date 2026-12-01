@@ -224,7 +224,7 @@ def generate_equations() -> None:
         r"$p(\theta, \mathbf{x}_{0:T}\mid\mathbf{y}_{1:T}) \propto p(\theta)\,p(\mathbf{x}_0\mid\theta)\prod_{t=1}^{T} f_t(\mathbf{x}_t\mid\mathbf{x}_{t-1};\theta)\,g_t(\mathbf{y}_t\mid\mathbf{x}_t;\theta)$",
         ASSETS_DIR / "eq_bayes_post.png",
         fontsize=14.0,
-        color="#64748B",
+        color="#002752",
     )
 
 
@@ -456,6 +456,167 @@ def generate_slide15_if2_chart(out_path: Path) -> None:
     plt.close(fig)
 
 
+def generate_slide16_pmmh_chart(out_path: Path) -> None:
+    """Create multi-panel Calibri diagnostic chart for Slide 16 (9D CIs + 30D PF noise & R-hat)."""
+    import pandas as pd
+
+    role4_dir = ASSETS_DIR.parent.parent / "results" / "role4"
+    sim_df = pd.read_csv(role4_dir / "sim2" / "summary.csv")
+    noise_df = pd.read_csv(role4_dir / "real4" / "likelihood_noise.csv")
+    real_df = pd.read_csv(role4_dir / "real4" / "summary.csv")
+
+    plt.rcParams["font.family"] = "sans-serif"
+    plt.rcParams["font.sans-serif"] = ["Calibri", "DejaVu Sans"]
+
+    fig = plt.figure(figsize=(6.2, 5.15), dpi=300)
+    fig.patch.set_facecolor("white")
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.25, 1.0], hspace=0.42, wspace=0.34)
+
+    # Top panel: 2-asset PMMH 95% credible intervals vs. truth
+    ax_top = fig.add_subplot(gs[0, :])
+    params = sim_df["parameter"].tolist()
+    y_pos = np.arange(len(params))
+    means = sim_df["PMMH_mean"].to_numpy()
+    q025 = sim_df["q025"].to_numpy()
+    q975 = sim_df["q975"].to_numpy()
+    truth = sim_df["reference"].to_numpy()
+
+    ax_top.hlines(y_pos, q025, q975, color="#008BD2", lw=2.4, label="95% Credible Interval", zorder=2)
+    ax_top.plot(means, y_pos, "o", color="#002752", ms=5.0, label="PMMH Posterior Mean", zorder=3)
+    ax_top.plot(truth, y_pos, "D", color="#D97706", ms=4.5, label="Simulation Truth", zorder=4)
+    ax_top.axvline(0.0, color="#94A3B8", linestyle=":", lw=0.8, zorder=1)
+    ax_top.set_yticks(y_pos)
+    ax_top.set_yticklabels(params, fontsize=8.4, fontweight="bold", color="#1E293B")
+    ax_top.invert_yaxis()
+    ax_top.set_title("Simulated 2-Asset PMMH (95% CIs vs. Truth, 6 Chains)", fontsize=10.0, fontweight="bold", color="#002752", pad=6)
+    ax_top.set_xlabel("Parameter Value", fontsize=8.5, fontweight="bold", color="#1E293B")
+    ax_top.xaxis.grid(True, linestyle="--", lw=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax_top.spines["top"].set_visible(False)
+    ax_top.spines["right"].set_visible(False)
+    ax_top.spines["left"].set_color("#94A3B8")
+    ax_top.spines["bottom"].set_color("#94A3B8")
+    ax_top.tick_params(axis="x", labelsize=8.0, colors="#475569")
+    ax_top.legend(loc="lower left", fontsize=7.4, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+
+    # Bottom-left: 4-asset PF likelihood noise across N
+    ax_bl = fig.add_subplot(gs[1, 0])
+    x_n = np.arange(len(noise_df))
+    sds = noise_df["sd_log_likelihood"].to_numpy()
+    bars = ax_bl.bar(x_n, sds, width=0.52, color="#002752", zorder=3)
+    ax_bl.axhline(1.5, color="#D97706", linestyle="--", lw=1.4, label="Target Std ~ 1.5", zorder=4)
+    for b, val in zip(bars, sds):
+        ax_bl.text(b.get_x() + b.get_width() / 2, val + 0.35, f"{val:.1f}", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#002752")
+    ax_bl.set_xticks(x_n)
+    ax_bl.set_xticklabels([f"N={int(n)}" for n in noise_df["N"]], fontsize=7.8, fontweight="bold", color="#1E293B")
+    ax_bl.set_ylim(0, max(sds) * 1.18)
+    ax_bl.set_title("Real 4-Asset PF Noise", fontsize=9.6, fontweight="bold", color="#002752", pad=6)
+    ax_bl.set_ylabel("Std(log L)", fontsize=8.4, fontweight="bold", color="#1E293B")
+    ax_bl.yaxis.grid(True, linestyle="--", lw=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax_bl.spines["top"].set_visible(False)
+    ax_bl.spines["right"].set_visible(False)
+    ax_bl.spines["left"].set_color("#94A3B8")
+    ax_bl.spines["bottom"].set_color("#94A3B8")
+    ax_bl.tick_params(axis="y", labelsize=8.0, colors="#475569")
+    ax_bl.legend(loc="upper right", fontsize=7.0, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+
+    # Bottom-right: Real 4-asset split R-hat distribution (30 params)
+    ax_br = fig.add_subplot(gs[1, 1])
+    rhats = real_df["split_Rhat"].to_numpy()
+    med_rh = float(np.median(rhats))
+    ax_br.hist(rhats, bins=10, color="#008BD2", alpha=0.85, edgecolor="white", zorder=3)
+    ax_br.axvline(med_rh, color="#002752", linestyle="--", lw=1.5, label=f"Median {med_rh:.2f}", zorder=4)
+    ax_br.axvline(1.1, color="#D97706", linestyle=":", lw=1.4, label="Conv. < 1.1", zorder=4)
+    ax_br.set_title("30D Split R-hat Spread", fontsize=9.6, fontweight="bold", color="#002752", pad=6)
+    ax_br.set_xlabel("Split R-hat", fontsize=8.4, fontweight="bold", color="#1E293B")
+    ax_br.set_ylabel("Param Count", fontsize=8.4, fontweight="bold", color="#1E293B")
+    ax_br.yaxis.grid(True, linestyle="--", lw=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax_br.spines["top"].set_visible(False)
+    ax_br.spines["right"].set_visible(False)
+    ax_br.spines["left"].set_color("#94A3B8")
+    ax_br.spines["bottom"].set_color("#94A3B8")
+    ax_br.tick_params(labelsize=8.0, colors="#475569")
+    ax_br.legend(loc="upper right", fontsize=7.0, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+
+    fig.tight_layout(pad=0.7)
+    fig.savefig(out_path, dpi=300, facecolor="white")
+    plt.close(fig)
+
+
+def generate_slide17_comparison_chart(out_path: Path) -> None:
+    """Create 2-panel Calibri chart comparing IF2 MLE vs. PMMH across 2-asset & 4-asset."""
+    import json
+
+    role4_dir = ASSETS_DIR.parent.parent / "results" / "role4"
+    with open(role4_dir / "role4_summary.json", encoding="utf-8") as f:
+        master = json.load(f)
+
+    plt.rcParams["font.family"] = "sans-serif"
+    plt.rcParams["font.sans-serif"] = ["Calibri", "DejaVu Sans"]
+
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6.3, 5.15), dpi=300, gridspec_kw={"height_ratios": [1.18, 1.0], "hspace": 0.44})
+    fig.patch.set_facecolor("white")
+
+    # Top panel: 2-asset |Estimate - Truth| across all 9 parameters
+    comp = master["sim2"]["parameter_comparison"]
+    p_names = [row["parameter"] for row in comp]
+    if2_err = [row["if2_abs_err"] for row in comp]
+    pmmh_err = [row["pmmh_abs_err"] for row in comp]
+    x = np.arange(len(p_names))
+    w = 0.36
+    ax1.bar(x - w / 2, if2_err, width=w, color="#002752", label=f"IF2 MLE (MAE {master['sim2']['if2_mean_abs_err']:.3f})", zorder=3)
+    ax1.bar(x + w / 2, pmmh_err, width=w, color="#008BD2", label=f"PMMH Mean (MAE {master['sim2']['pmmh_mean_abs_err']:.3f})", zorder=3)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(p_names, fontsize=8.2, fontweight="bold", color="#1E293B")
+    ax1.set_ylim(0, max(max(if2_err), max(pmmh_err)) * 1.24)
+    ax1.set_title("Simulated 2-Asset Parameter Error: IF2 vs. PMMH", fontsize=10.2, fontweight="bold", color="#002752", pad=6)
+    ax1.set_ylabel("|Estimate - Truth|", fontsize=8.8, fontweight="bold", color="#1E293B")
+    ax1.yaxis.grid(True, linestyle="--", lw=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.spines["left"].set_color("#94A3B8")
+    ax1.spines["bottom"].set_color("#94A3B8")
+    ax1.tick_params(axis="y", labelsize=8.0, colors="#475569")
+    ax1.legend(loc="upper right", fontsize=7.8, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+
+    # Bottom panel: Real 4-asset fixed-PF logmeanexp (N=2,000, 10 runs)
+    ll_rows = master["real4"]["likelihood_comparison"]
+    order_map = {"Paper Table 2": 0, "IF2 MLE": 1, "PMMH posterior mean": 2}
+    ll_sorted = sorted(ll_rows, key=lambda r: order_map.get(r["method"], 99))
+    labels = ["Paper Table 2\n(Baseline)", "IF2 MLE\n(Converged 30D)", "PMMH Pooled\n(Exploratory 30D)"]
+    vals = [float(r["logmeanexp"]) for r in ll_sorted]
+    base_y = -10000.0
+    heights = [v - base_y for v in vals]
+    colors = ["#D97706", "#002752", "#008BD2"]
+    xb = np.arange(len(labels))
+    bars2 = ax2.bar(xb, heights, bottom=base_y, width=0.46, color=colors, zorder=3)
+    for b, val in zip(bars2, vals):
+        ax2.text(
+            b.get_x() + b.get_width() / 2,
+            val + 4.5,
+            f"{val:.1f}",
+            ha="center",
+            va="bottom",
+            fontsize=8.6,
+            fontweight="bold",
+            color="#002752",
+        )
+    ax2.set_xticks(xb)
+    ax2.set_xticklabels(labels, fontsize=8.4, fontweight="bold", color="#1E293B")
+    ax2.set_ylim(base_y, -9795.0)
+    ax2.set_title("Real 4-Asset Fixed-PF Log-Likelihood (N = 2,000, 10 Runs)", fontsize=10.2, fontweight="bold", color="#002752", pad=6)
+    ax2.set_ylabel("logmeanexp (Higher = Better)", fontsize=8.6, fontweight="bold", color="#1E293B")
+    ax2.yaxis.grid(True, linestyle="--", lw=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    ax2.spines["left"].set_color("#94A3B8")
+    ax2.spines["bottom"].set_color("#94A3B8")
+    ax2.tick_params(axis="y", labelsize=8.0, colors="#475569")
+
+    fig.tight_layout(pad=0.8)
+    fig.savefig(out_path, dpi=300, facecolor="white")
+    plt.close(fig)
+
+
 def main() -> None:
     process_ensae_logo(ASSETS_DIR / "ensae_logo.png")
     process_cover_banner(ASSETS_DIR / "cover_banner.png")
@@ -464,6 +625,8 @@ def main() -> None:
     generate_slide5_stats_chart(ASSETS_DIR / "chart_slide5_stats.png")
     generate_slide10_clt_chart(ASSETS_DIR / "chart_slide10_clt.png")
     generate_slide15_if2_chart(ASSETS_DIR / "chart_slide15_if2.png")
+    generate_slide16_pmmh_chart(ASSETS_DIR / "chart_slide16_pmmh.png")
+    generate_slide17_comparison_chart(ASSETS_DIR / "chart_slide17_comparison.png")
     print(f"Generated ENSAE logo, cover banner, icons, equations, and Calibri charts in: {ASSETS_DIR}")
 
 

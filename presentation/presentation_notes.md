@@ -2,11 +2,11 @@
 
 **Course:** Sequential Monte Carlo (`particles`), Prof. Nicolas Chopin (ENSAE Paris)  
 **Presentation Date:** 17 December 2026  
-**Estimated Total Time (Implemented Slides):** ~12.5 minutes (12 min 30 s across 18 slides) + Q&A  
+**Estimated Total Time:** ~14.5 minutes (14 min 20 s across all 20 slides) + Q&A  
 **Reference Paper:** Szczepocki, P. (2023). *Estimation of the Cholesky Multivariate Stochastic Volatility Model Using Iterated Filtering.* Econometrics. Ekonometria. Advances in Applied Data Analysis, 27(4), 44–58.  
 **Deck Files:** `presentation/smc_chmsv_ensae_presentation.pptx` / `presentation/smc_chmsv_ensae_presentation.pdf`
 
-> **Note:** Speaker roles are left unassigned. Notes below cover the implemented slides (**Slides 1–15** and **Slides 18–20**); upcoming Bayesian estimation slides (**Slides 16–17**) are omitted until those modules are implemented.
+> **Note:** Speaker roles are left unassigned. Notes below cover all 20 implemented slides across Phases I through IV.
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### Slide 2: Agenda *(~20s)*
 * **Spoken Script:**  
-  "Here is our roadmap: first, the financial motivation and empirical data setup; second, formulating the ChMSV model as a state-space model in `particles` alongside synthetic benchmarks; third, live state tracking with a Bootstrap Particle Filter and our empirical safe-haven findings; fourth, frequentist parameter estimation via Iterated Filtering (IF2); and finally, evaluation and conclusions."
+  "Here is our roadmap: first, the financial motivation and empirical data setup; second, formulating the ChMSV model as a state-space model in `particles` alongside synthetic benchmarks; third, live state tracking with a Bootstrap Particle Filter and our empirical safe-haven findings; fourth, frequentist parameter estimation via Iterated Filtering (IF2) and Bayesian PMMH; and finally, head-to-head evaluation and conclusions."
 * **Transition:** "Let's begin with why dynamic correlation is needed in practice."
 
 ---
@@ -39,8 +39,8 @@
 
 ### Slide 4: Project Scope & Architecture *(~30s)*
 * **Spoken Script:**  
-  "Our work is organized into four modular phases. The first three (empirical data preparation with the vectorized `ChMSV` state-space model, live state tracking with the Bootstrap Particle Filter, and 30-parameter maximum likelihood estimation via Iterated Filtering) are fully implemented and verified, while Bayesian estimation in Phase IV will plug directly into the same state-space formulation."
-* **Visual Cue:** Point to the three active cards (`Phase I`, `Phase II`, and `Phase III`).
+  "Our work is organized into four modular phases all sharing the same `ChMSV` state-space formulation: empirical data preparation and vectorized state-space modeling, Bootstrap Particle Filtering, frequentist 30-parameter Iterated Filtering (IF2), and Bayesian Parameter Estimation via PMMH."
+* **Visual Cue:** Point across all four active phase cards (`Phase I` through `Phase IV`).
 * **Transition:** "Let's zoom in on Phase I, starting with the empirical dataset."
 
 ---
@@ -144,32 +144,50 @@
   "On the top left, Table 3 summarizes parameter recovery across 10 independent 4-asset simulations of length $T = 1{,}258$. Mean errors stay small and roughly centered near zero across every parameter block: `0.130` mean RMSE for log-volatility persistence $\phi_i$, `0.152` for innovation noise $\sigma_{\eta i}$, `0.200` across all 18 Cholesky parameters, and `0.264` for unbounded long-run means $\mu_i$, matching Szczepocki's finding that unbounded $\mu_i$ exhibits the widest spread.  
   On the top right and bottom left, applying IF2 to the real 2018-2023 four-asset returns climbs cleanly in log-likelihood. Evaluating the final parameter estimate with 10 independent fixed-parameter particle filter passes gives a `logmeanexp` of **`-9878.71`** (jackknife SE `1.10`), outperforming Table 2's `-9972.73` while matching the paper's log-volatility persistences (`0.935`, `0.861`, `0.727`, `0.859`) within `0.006-0.020`."
 * **Visual Cue:** Point to the Table 3 RMSE column on the left, then contrast the dark IF2 curve with the dashed amber Table 2 line in the top-right trajectory chart.
-* **Transition:** "With Phases I to III in place, let's summarize our main methodological findings."
+* **Transition:** "Now we turn to our competing Bayesian estimator in Phase IV: Particle Marginal Metropolis-Hastings (PMMH)."
 
 ---
 
-*(Slides 16–17 are upcoming Bayesian estimation placeholders and are not included in these notes yet.)*
+### Slide 16: Bayesian Estimation - PMMH *(~55s)*
+* **Spoken Script:**  
+  "For Bayesian inference, we implemented multi-chain **Particle Marginal Metropolis-Hastings (`particles.mcmc.PMMH`)**, putting `Beta(2, 1.5)` priors via `LogitD` on persistence $\phi \in (0, 1)$, log-normal priors on innovation noise $\sigma$, and normal priors on the means $\mu$. Using a unit-interval `Beta` prior rather than unconstrained $U(-1, 1)$ avoids spurious negative persistence flips.  
+  On the top right, across 6 independent chains on the simulated 2-asset model ($4{,}000$ iterations, $N_x = 500$), acceptance stabilizes right at the optimal `29.8%` with median split $\hat{R} = 1.06$ and tight 95% credible intervals.  
+  Scaling to the real 4-asset model (bottom right, 30 parameters), even with $N_x = 1{,}000$ particles and step resampling (`ESSrmin = 1.0`), Bootstrap PF log-likelihood standard deviation stays around `6.9` against a mixing target near `1.5`. That likelihood noise drops average acceptance to `7.1%` and leaves split $\hat{R}$ at `3.55 to 25.6` (median `6.36`), making the 30-parameter PMMH chains exploratory."
+* **Visual Cue:** Point to the simulated 95% intervals at top right, then the real 4-asset likelihood noise bars (`Std = 6.9` vs. `1.5`) and $\hat{R}$ histogram at bottom right.
+* **Transition:** "Let's compare IF2 and PMMH head-to-head across both datasets."
+
+---
+
+### Slide 17: Evaluation - IF2 vs. PMMH Comparison *(~55s)*
+* **Spoken Script:**  
+  "On the simulated 2-asset benchmark (top left), IF2 MLE (`MAE = 0.093`, fixed-PF `log L = -1455.6`) and PMMH posterior means (`MAE = 0.112`, `log L = -1456.4`) closely agree parameter by parameter, while PMMH adds full 95% credible intervals.  
+  On the real 4-asset dataset (bottom left), evaluated cleanly at $N = 2{,}000$ particles over 10 independent Bootstrap PF passes, both IF2 (`logmeanexp = -9859.1`) and pooled PMMH (`-9831.2`) substantially improve in-sample fit over Table 2 (`-9961.0`).  
+  The main trade-off is dimensionality vs. computation: IF2 takes about `1.8 minutes` for one 200-pass fit and converges stably in 30D, whereas standard PMMH mixes cleanly in 9D (`2.3 minutes` across 6 parallel chains) but hits pseudo-marginal likelihood variance bottlenecks in 30D (`5.6 minutes`), motivating correlated PMMH or $\mathrm{SMC}^2$."
+* **Visual Cue:** Compare the grouped error bars at top left, the three log-likelihood bars at bottom left, and walk down cards 1 to 3 on the right.
+* **Transition:** "Let's bring all four phases together in our final methodological evaluation."
 
 ---
 
 ### Slide 18: Evaluation - Discussion & Limitations *(~40s)*
 * **Spoken Script:**  
-  "Three key methodological takeaways emerge from our implementation so far:  
+  "Four key methodological takeaways emerge across our four phases:  
   First, **parameter interpretability**: raw AR(1) parameters of $q_{ij,t}$ mix variances and covariances, so economic insight always requires reconstructing $\Sigma_t = \mathbf{L}_t \mathbf{V}_t \mathbf{L}_t^\top$.  
-  Second, **10D weight degeneracy**: in high-dimensional financial series with extreme shocks like March 2020, resampling every step ($\gamma = 1.0$) proved critical, cutting Monte Carlo single-run variance in half compared to $\gamma = 0.5$.  
-  Third, **specification boundaries**: the baseline ChMSV assumes symmetric Gaussian errors, meaning natural future extensions include the **leverage effect** (negative returns triggering larger volatility spikes) and **heavy-tailed Student-$t$ innovations**."
-* **Visual Cue:** Walk through items 1–3 top to bottom.
+  Second, **10D weight degeneracy**: during extreme shocks like March 2020, every-step resampling ($\gamma = 1.0$) proved critical, cutting single-run log-likelihood variance in half compared to $\gamma = 0.5$.  
+  Third, **specification boundaries**: baseline ChMSV assumes symmetric Gaussian errors without leverage effects or heavy-tailed Student-$t$ innovations.  
+  Fourth, **IF2 vs. PMMH trade-offs**: both agree closely in 9D, but in 30D IF2 converges reliably while standard PMMH stalls under Bootstrap PF likelihood noise (`Std ~ 6.9`), making correlated PMMH or $\mathrm{SMC}^2$ natural Bayesian next steps."
+* **Visual Cue:** Walk through items 1 to 4 top to bottom.
 * **Transition:** "To conclude..."
 
 ---
 
 ### Slide 19: Conclusion *(~35s)*
 * **Spoken Script:**  
-  "To summarize what we have completed:  
-  - We aligned 1,258 daily Stooq returns across SPX, Gold, Bitcoin, and Ethereum matching Table 1 and implemented vectorized 2D and 4D `ChMSV` models in `particles` alongside synthetic benchmarks.  
-  - We validated our Bootstrap Particle Filter on synthetic truth (`0.180` SPX vol RMSE, `0.026` corr RMSE), confirmed $\mathcal{O}(N^{-1/2})$ CLT scaling, reproduced Table 2's log-likelihood (`-9975.17`), and confirmed that none of the three candidates acted as a strong safe haven during 2018–2023.  
-  - We implemented 30-parameter IF2 with full swarm carry-over and continuous geometric cooling, achieving `0.13-0.26` group RMSE across 10 synthetic runs and `-9878.71` log-likelihood on the real 4-asset dataset.  
-  Overall, Phases I through III (modeling, Bootstrap filtering, and IF2 estimation) are validated in Python (`particles`), ready for Phase IV Bayesian comparison."
+  "To summarize our full project:  
+  - We aligned 1,258 daily Stooq returns matching Table 1 and built vectorized 2D and 4D `ChMSV` models in `particles`.  
+  - We validated our Bootstrap Particle Filter on synthetic truth, confirmed $\mathcal{O}(N^{-1/2})$ CLT scaling, reproduced Table 2's log-likelihood, and showed that none of Gold, Bitcoin, or Ethereum acted as a strong safe haven during 2018-2023.  
+  - We implemented 30-parameter IF2 with swarm carry-over and continuous geometric cooling (`0.13-0.26` recovery RMSE; `-9878.71` real 4-asset `logmeanexp`).  
+  - We validated 6-chain Bayesian PMMH in 9D (`29.8%` acceptance, median $\hat{R} = 1.06$) and quantified why 30D pseudo-marginal likelihood noise stalls naive random-walk PMMH relative to IF2.  
+  Overall, all four phases are implemented and verified in Python using `particles`."
 * **Visual Cue:** Point to the two active summary bullets and the bottom Takeaway line.
 * **Transition:** "Thank you for your attention; we are happy to take any questions."
 
@@ -207,3 +225,9 @@
 
 8. **Why is your real 4-asset IF2 `logmeanexp` (`-9878.71`) higher than Table 2 (`-9972.73`)?**  
    In a 30-dimensional latent volatility model, slightly different local optima or trade-offs across the 6 off-diagonal Cholesky processes $q_{ij,t}$ (while log-volatility persistences $\phi_i$ match Table 2 within `0.006-0.020`) can increase in-sample log-likelihood, and our dataset (`T = 1,258`) has tiny timestamp differences on BTC/ETH relative to the paper's raw Stooq download. Evaluating with independent fixed-parameter bootstrap particle filters (`ESSrmin = 1.0`) confirms the higher likelihood is genuine (`-9884.33 +/- 1.66` mean, `-9878.71 +/- 1.10` `logmeanexp`).
+
+9. **What changes fixed the original PMMH implementation (`phi` priors, scaling, and resampling)?**  
+   First, replacing $U(-1, 1)$ with `LogitD(Beta(2, 1.5))` on $(0, 1)$ eliminated bimodal negative persistence flips, cutting simulated 2-asset `phi_1` RMSE from `0.64` to `0.31` and `phi_21` RMSE from `0.47` to `0.11`. Second, matching `rw_cov` order to `StructDist`'s internal `dtype` field ordering, scaling steps by `0.45` in 30D, and using `ESSrmin = 1.0` with $N_x = 1{,}000$ nearly doubled 4-asset acceptance (`4.3% -> 7.1%`) and avoided COVID-shock weight collapse.
+
+10. **Why did PMMH still struggle to mix in 30 dimensions, and how would you fix it in future work?**  
+    In pseudo-marginal PMMH, acceptance collapses exponentially when the log-likelihood estimator has $\mathrm{Std}(\log \hat{L}) \gg 1.5$. Even at $N_x = 2{,}000$, our 4-asset Bootstrap PF has $\mathrm{Std}(\log \hat{L}) \approx 6.7$ across 1,258 days of 10D states (`6.9` at $N_x = 1{,}000$). Practical Bayesian remedies include **correlated pseudo-marginal PMMH** (coupling particle Gaussian random numbers across proposal and current state), **Guided / Auxiliary Particle Filters** reducing $\mathrm{Std}(\log \hat{L})$ below `1`, or **$\mathrm{SMC}^2$** with blocking/tempering.

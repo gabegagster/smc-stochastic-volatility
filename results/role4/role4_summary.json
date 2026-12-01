@@ -1,0 +1,237 @@
+{
+  "sim2": {
+    "runs": 6,
+    "Nx": 500,
+    "niter": 4000,
+    "acc_min": 0.28107026756689174,
+    "acc_max": 0.3090772693173293,
+    "acc_mean": 0.29794948737184296,
+    "mean_seconds": 139.48385888184808,
+    "truth_in_95_count": 5,
+    "total_params": 9,
+    "rhat_min": 1.0046948328429526,
+    "rhat_median": 1.0582116787941733,
+    "rhat_max": 1.470823378729135,
+    "ess_split_min": 73.08431451366553,
+    "ess_split_median": 106.95328710523656,
+    "ess_split_max": 687.4132173269413,
+    "pmmh_mean_abs_err": 0.11174684157593576,
+    "if2_mean_abs_err": 0.09278344005098076,
+    "likelihood_comparison": [
+      {
+        "method": "PMMH posterior mean",
+        "mean_log_likelihood": -1456.5109312104719,
+        "sd_log_likelihood": 0.38376251687806184,
+        "logmeanexp": -1456.443476900798,
+        "jackknife_se": 0.10213266200545354,
+        "N": 2000,
+        "repeats": 15
+      },
+      {
+        "method": "IF2 MLE",
+        "mean_log_likelihood": -1455.6078850767476,
+        "sd_log_likelihood": 0.2548721726543323,
+        "logmeanexp": -1455.5798743221703,
+        "jackknife_se": 0.05838151884971915,
+        "N": 2000,
+        "repeats": 15
+      },
+      {
+        "method": "Simulation truth",
+        "mean_log_likelihood": -1462.2109292752523,
+        "sd_log_likelihood": 0.39277670234677026,
+        "logmeanexp": -1462.140035471725,
+        "jackknife_se": 0.10046185732288658,
+        "N": 2000,
+        "repeats": 15
+      }
+    ],
+    "parameter_comparison": [
+      {
+        "parameter": "mu_1",
+        "truth": 0.0012,
+        "pmmh_mean": 0.2360163956944463,
+        "pmmh_q025": 0.06902792863763604,
+        "pmmh_q975": 0.3790110898003574,
+        "pmmh_abs_err": 0.2348163956944463,
+        "if2_est": 0.254746113391351,
+        "if2_abs_err": 0.253546113391351,
+        "truth_in_95": false,
+        "split_rhat": 1.0437271671479713
+      },
+      {
+        "parameter": "phi_1",
+        "truth": 0.9549,
+        "pmmh_mean": 0.6475937346979844,
+        "pmmh_q025": 0.13398123565209805,
+        "pmmh_q975": 0.9396620470768149,
+        "pmmh_abs_err": 0.30730626530201555,
+        "if2_est": 0.8422962188814083,
+        "if2_abs_err": 0.1126037811185917,
+        "truth_in_95": false,
+        "split_rhat": 1.0582116787941733
+      },
+      {
+        "parameter": "sigma_1",
+        "truth": 0.1357,
+        "pmmh_mean": 0.17282003085904368,
+        "pmmh_q025": 0.03508611623967365,
+        "pmmh_q975": 0.3529014774386577,
+        "pmmh_abs_err": 0.037120030859043696,
+        "if2_est": 0.1496462928976532,
+        "if2_abs_err": 0.0139462928976532,
+        "truth_in_95": true,
+        "split_rhat": 1.1780732186438856
+      },
+      {
+        "parameter": "mu_2",
+        "truth": -0.1888,
+        "pmmh_mean": -0.39456548132282476,
+        "pmmh_q025": -0.7925366706877429,
+        "pmmh_q975": -0.020119775589439132,
+        "pmmh_abs_err": 0.20576548132282477,
+        "if2_est": -0.4562115315832282,
+        "if2_abs_err": 0.26741153158322817,
+        "truth_in_95": true,
+        "split_rhat": 1.0780739479061512
+      },
+      {
+        "parameter": "phi_2",
+        "truth": 0.8545,
+        "pmmh_mean": 0.899540781247419,
+        "pmmh_q025": 0.8174910379772413,
+        "pmmh_q975": 0.9571793597632804,
+        "pmmh_abs_err": 0.04504078124741895,
+        "if2_est": 0.907431461255759,
+        "if2_abs_err": 0.05293146125575898,
+        "truth_in_95": true,
+        "split_rhat": 1.0312517882422572
+      },
+      {
+        "parameter": "sigma_2",
+        "truth": 0.4811,
+        "pmmh_mean": 0.48513693427871246,
+        "pmmh_q025": 0.33915385087995015,
+        "pmmh_q975": 0.6782897760416113,
+        "pmmh_abs_err": 0.004036934278712434,
+        "if2_est": 0.4851520023756498,
+        "if2_abs_err": 0.004052002375649788,
+        "truth_in_95": true,
+        "split_rhat": 1.0509726948602862
+      },
+      {
+        "parameter": "mu_21",
+        "truth": 0.0472,
+        "pmmh_mean": -0.023078901567270174,
+        "pmmh_q025": -0.08299202066368593,
+        "pmmh_q975": 0.037042312265807335,
+        "pmmh_abs_err": 0.07027890156727018,
+        "if2_est": -0.0279061635038964,
+        "if2_abs_err": 0.0751061635038964,
+        "truth_in_95": false,
+        "split_rhat": 1.0046948328429526
+      },
+      {
+        "parameter": "phi_21",
+        "truth": 0.571,
+        "pmmh_mean": 0.5265403189424466,
+        "pmmh_q025": 0.13339092101524966,
+        "pmmh_q975": 0.9121343465811022,
+        "pmmh_abs_err": 0.04445968105755338,
+        "if2_est": 0.5525100773177066,
+        "if2_abs_err": 0.018489922682293325,
+        "truth_in_95": true,
+        "split_rhat": 1.193502948469551
+      },
+      {
+        "parameter": "sigma_21",
+        "truth": 0.0022,
+        "pmmh_mean": 0.05909710285413651,
+        "pmmh_q025": 0.008739228962535659,
+        "pmmh_q975": 0.15197799461835942,
+        "pmmh_abs_err": 0.05689710285413651,
+        "if2_est": 0.0391636916504043,
+        "if2_abs_err": 0.0369636916504043,
+        "truth_in_95": false,
+        "split_rhat": 1.470823378729135
+      }
+    ]
+  },
+  "real4": {
+    "runs": 6,
+    "Nx": 1000,
+    "niter": 1200,
+    "acc_min": 0.04920767306088407,
+    "acc_max": 0.09174311926605505,
+    "acc_mean": 0.07061440088963025,
+    "mean_seconds": 333.0328561805072,
+    "rhat_min": 3.5479197803335674,
+    "rhat_median": 6.358877887590564,
+    "rhat_max": 25.62002874921409,
+    "ess_split_min": 17.929984057181223,
+    "ess_split_median": 18.17386849167744,
+    "ess_split_max": 32.44769783892895,
+    "paper_table2_log_lik": -9972.7344,
+    "likelihood_noise": [
+      {
+        "N": 250,
+        "mean_log_likelihood": -10015.588568954789,
+        "sd_log_likelihood": 14.367045107953391,
+        "seconds_per_filter": 0.09728714051016141,
+        "repeats": 8
+      },
+      {
+        "N": 500,
+        "mean_log_likelihood": -9997.431613230345,
+        "sd_log_likelihood": 14.642829244125998,
+        "seconds_per_filter": 0.1558783282598597,
+        "repeats": 8
+      },
+      {
+        "N": 1000,
+        "mean_log_likelihood": -9979.558301879204,
+        "sd_log_likelihood": 6.87985013689371,
+        "seconds_per_filter": 0.25922856239048997,
+        "repeats": 8
+      },
+      {
+        "N": 2000,
+        "mean_log_likelihood": -9973.763080448385,
+        "sd_log_likelihood": 6.654486637263459,
+        "seconds_per_filter": 0.47796326049865456,
+        "repeats": 8
+      }
+    ],
+    "likelihood_comparison": [
+      {
+        "method": "PMMH posterior mean",
+        "mean_log_likelihood": -9834.849653841888,
+        "sd_log_likelihood": 3.6116724651689833,
+        "logmeanexp": -9831.220587930782,
+        "jackknife_se": 0.7882407122545557,
+        "N": 2000,
+        "repeats": 10
+      },
+      {
+        "method": "IF2 MLE",
+        "mean_log_likelihood": -9875.189572290732,
+        "sd_log_likelihood": 8.02104780722823,
+        "logmeanexp": -9859.070325451248,
+        "jackknife_se": 7.968139049729007,
+        "N": 2000,
+        "repeats": 10
+      },
+      {
+        "method": "Paper Table 2",
+        "mean_log_likelihood": -9973.088537181577,
+        "sd_log_likelihood": 6.852134967891738,
+        "logmeanexp": -9960.961154924147,
+        "jackknife_se": 6.768624390835722,
+        "N": 2000,
+        "repeats": 10
+      }
+    ],
+    "chain_mean_likelihood_min": -9862.436111146926,
+    "chain_mean_likelihood_max": -9836.241365994734
+  }
+}

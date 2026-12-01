@@ -654,7 +654,7 @@ def build_slide_02_agenda(prs: Presentation) -> None:
         ("Phase I: ChMSV State-Space Model & Synthetic Benchmarks", "02", False),
         ("Phase II: Bootstrap Particle Filter & Safe-Haven Results", "03", False),
         ("Phase III: Iterated Filtering (IF2)", "04", False),
-        ("Phase IV: Bayesian Estimation (PMCMC / SMC^{2})", "05", True),
+        ("Phase IV: Bayesian Estimation (PMMH)", "05", False),
         ("Evaluation & Conclusion", "06", False),
     ]
     start_y = 1.62
@@ -810,14 +810,14 @@ def build_slide_04_architecture(prs: Presentation) -> None:
             False,
         ),
         (
-            "Phase IV:\nPMCMC / SMC^{2}",
+            "Phase IV:\nBayesian PMMH",
             [
-                "Specify StructDist priors on (μ, φ, σ)",
-                "Run multi-chain PMCMC & SMC^{2} on synthetic data",
-                "Compare Bayesian posteriors vs. IF2 MLE",
+                "Specify StructDist priors (Beta(2, 1.5) via LogitD)",
+                "Run 6-chain PMMH in 9D (29.8% acc) & 30D (7.1% acc)",
+                "Compare Bayesian posteriors & noise vs. IF2 MLE",
             ],
-            ASSETS_DIR / "icon_bayes_muted.png",
-            True,
+            ASSETS_DIR / "icon_estimate.png",
+            False,
         ),
     ]
 
@@ -1756,13 +1756,13 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
-        "Bayesian Estimation: PMCMC / SMC^{2}",
+        "Bayesian Estimation: PMMH",
         "Prior Specification, Multi-Chain Posteriors, and Dimensional Scaling",
         16,
     )
 
     cx, cy, cw, ch = SLIDE_MARGIN_X, CONTENT_TOP, 5.45, 2.90
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG_TBD, border_rgb=BORDER_TBD, dashed=True)
+    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
     ix = cx + CARD_PAD_X
     iw = cw - 2 * CARD_PAD_X
     add_textbox(
@@ -1774,7 +1774,7 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
         text="Bayesian Estimation Setup",
         font_size=14.0,
         bold=True,
-        color=SLATE_MUTED,
+        color=NAVY,
         valign=MSO_ANCHOR.MIDDLE,
     )
     add_bullets(
@@ -1784,19 +1784,19 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
         width=iw,
         height=1.18,
         items=[
-            ("StructDist Priors:", "Weakly informative priors enforcing |φ| < 1, σ > 0."),
-            ("PMMH / SMC^{2}:", "Scale from 2-asset (9 params) to 4-asset (30 params) with R-hat checks."),
+            ("StructDist Priors:", "Beta(2, 1.5) via LogitD (0 < φ < 1), Normal means, LogNormal σ."),
+            ("6-Chain PMMH:", "Dimension-scaled rw_cov in 9D (Nx=500) & 30D (Nx=1,000, γ=1)."),
         ],
-        font_size=12.0,
+        font_size=11.8,
         space_after=6.0,
-        lead_color=SLATE_MUTED,
-        body_color=TEXT_MUTED,
-        bullet_hex="7A8EA3",
+        lead_color=NAVY,
+        body_color=TEXT_DARK,
+        bullet_hex="002752",
     )
     add_picture_fit(slide, ASSETS_DIR / "eq_bayes_post.png", left=ix, top=cy + 2.02, max_w=iw, max_h=0.68)
 
     cx2, cy2, cw2, ch2 = SLIDE_MARGIN_X, 4.60, 5.45, 1.98
-    add_rounded_card(slide, cx2, cy2, cw2, ch2, fill_rgb=CARD_BG_TBD, border_rgb=BORDER_TBD, dashed=True)
+    add_rounded_card(slide, cx2, cy2, cw2, ch2, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
     add_textbox(
         slide,
         left=cx2 + CARD_PAD_X,
@@ -1806,36 +1806,35 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
         text="Posterior Parameter Summary",
         font_size=13.8,
         bold=True,
-        color=SLATE_MUTED,
+        color=NAVY,
         valign=MSO_ANCHOR.MIDDLE,
     )
-    p4_headers = ["Dataset", "Sampler", "95% Cred. Int.", "R-hat / ESS"]
+    p4_headers = ["Dataset", "Acc. Rate", "Key Metric", "Split R-hat"]
     p4_rows = [
-        ["Simulated 2-Asset (p=2)", "PMMH / SMC^{2}", "--", "--"],
-        ["Real 4-Asset (p=4)", "PMMH / SMC^{2}", "--", "--"],
+        ["Sim. 2-Asset (p=2)", "29.8%", "5/9 in 95% CI", "1.00–1.47 (med 1.06)"],
+        ["Real 4-Asset (p=4)", "7.1%", "log L -9831.2", "3.55–25.6 (med 6.36)"],
     ]
     add_styled_table(
         slide,
         left=cx2 + CARD_PAD_X,
         top=cy2 + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-        col_widths=[1.72, 1.25, 1.05, 0.95],
+        col_widths=[1.48, 0.85, 1.18, 1.46],
         headers=p4_headers,
         rows=p4_rows,
-        font_size=10.0,
+        font_size=9.8,
         row_height=0.36,
         header_height=0.36,
         col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER],
-        muted=True,
+        muted=False,
     )
 
-    add_muted_plot_frame(
+    add_picture_fit(
         slide,
+        ASSETS_DIR / "chart_slide16_pmmh.png",
         left=6.48,
         top=CONTENT_TOP,
-        width=6.05,
-        height=5.04,
-        title="PMCMC / SMC^{2} Posterior Marginals & Multi-Chain Traces",
-        details="Simulated parameter recovery posteriors (overlaid with Table 2 ground-truth markers) and multi-chain mixing diagnostics across 2-asset and 4-asset runs.",
+        max_w=6.05,
+        max_h=5.04,
     )
 
 
@@ -1843,40 +1842,39 @@ def build_slide_17_head_to_head(prs: Presentation) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
-        "Evaluation: IF2 vs. PMCMC / SMC^{2} Comparison",
+        "Evaluation: IF2 vs. PMMH Comparison",
         "Head-to-Head Frequentist vs. Bayesian Assessment",
         17,
     )
 
-    add_muted_plot_frame(
+    add_picture_fit(
         slide,
+        ASSETS_DIR / "chart_slide17_comparison.png",
         left=SLIDE_MARGIN_X,
         top=CONTENT_TOP,
-        width=6.15,
-        height=5.04,
-        title="Parameter RMSE, Log-Likelihood & Runtime Comparison",
-        details="Side-by-side comparison of IF2 MLE vs. PMCMC / SMC^{2} posterior means across (μ, φ, σ) and wall-clock computational cost.",
+        max_w=6.15,
+        max_h=5.04,
     )
 
     comp_cards = [
         (
             "1. Estimation Accuracy",
-            "Compare IF2 MLE (ME / RMSE) against PMCMC / SMC^{2} posterior means on simulated truth and Szczepocki (2023) Table 2.",
+            "On 2-asset truth, IF2 (MAE 0.093, log L -1455.6) and PMMH (MAE 0.112, log L -1456.4) agree closely; on 4-asset real data, both beat Table 2 (-9859.1 & -9831.2 vs. -9961.0).",
         ),
         (
-            "2. Uncertainty Quantification",
-            "Contrast IF2 numerical Hessian standard errors with finite-sample Bayesian 95% credible intervals across 30 parameters.",
+            "2. Uncertainty & Mixing",
+            "In 9D, PMMH delivers well-mixed 95% credible intervals (med R-hat 1.06). In 30D, Std(log L) ~ 6.9 stalls chains (acc 7.1%, med R-hat 6.36), while IF2 converges reliably.",
         ),
         (
-            "3. Computational Cost & Scaling",
-            "Benchmark runtime, particle count N sensitivity, and mixing efficiency from 2-asset (9 params) to 4-asset (30 params).",
+            "3. Computational Scaling",
+            "One 200-pass IF2 run takes ~1.8 min in 30D; 6 PMMH chains take ~2.3 min (9D, 4k iters) and ~5.6 min (30D, 1.2k iters) in parallel, motivating correlated PMMH or SMC^{2}.",
         ),
     ]
     for idx, (ctitle, cbody) in enumerate(comp_cards):
         cy = CONTENT_TOP + idx * 1.74
         ch = 1.56
         cx, cw = 7.18, 5.35
-        add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG_TBD, border_rgb=BORDER_TBD, dashed=True)
+        add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
         ix = cx + CARD_PAD_X
         iw = cw - 2 * CARD_PAD_X
         add_textbox(
@@ -1888,7 +1886,7 @@ def build_slide_17_head_to_head(prs: Presentation) -> None:
             text=ctitle,
             font_size=14.2,
             bold=True,
-            color=SLATE_MUTED,
+            color=NAVY,
             valign=MSO_ANCHOR.MIDDLE,
         )
         add_textbox(
@@ -1898,8 +1896,8 @@ def build_slide_17_head_to_head(prs: Presentation) -> None:
             width=iw,
             height=ch - CARD_PAD_TOP - CARD_TITLE_H - CARD_TITLE_GAP - CARD_PAD_BOTTOM,
             text=cbody,
-            font_size=12.2,
-            color=TEXT_MUTED,
+            font_size=11.5,
+            color=TEXT_DARK,
         )
 
 
@@ -1924,9 +1922,9 @@ def build_slide_18_discussion(prs: Presentation) -> None:
             False,
         ),
         (
-            "4. Frequentist IF2 vs. Bayesian PMCMC / SMC^{2} Trade-offs",
-            "Comparative synthesis of convergence stability, cooling sensitivity, runtime, and posterior uncertainty across the 30-parameter ChMSV space.",
-            True,
+            "4. Frequentist IF2 vs. Bayesian PMMH Trade-offs",
+            "In 9D both methods agree closely, whereas in 30D Bootstrap PF likelihood noise (Std ~ 6.9) stalls standard PMMH; scaling Bayesian ChMSV requires correlated PMMH or SMC^{2}.",
+            False,
         ),
     ]
 
@@ -1991,9 +1989,9 @@ def build_slide_19_conclusion(prs: Presentation) -> None:
             False,
         ),
         (
-            "Phase IV (Bayesian PMCMC / SMC^{2}):",
-            "Multi-chain posterior inference with StructDist priors and head-to-head comparison against IF2.",
-            True,
+            "Phase IV (Bayesian PMMH):",
+            "Validated 9D posterior inference (29.8% acc, med R-hat 1.06) and exposed 30D PF-noise mixing limits (-9831.2 exploratory fit vs. IF2 -9859.1).",
+            False,
         ),
     ]
 
@@ -2018,7 +2016,7 @@ def build_slide_19_conclusion(prs: Presentation) -> None:
     _add_rich_runs(p2, "Takeaway: ", font_size=14.2, bold=True, color=NAVY)
     _add_rich_runs(
         p2,
-        "The ChMSV StateSpaceModel, Bootstrap Particle Filter, and Iterated Filtering (IF2) pipelines are validated in Python (particles), ready for Phase IV Bayesian comparison.",
+        "All four phases are implemented and verified in Python (particles), linking state-space filtering, IF2 maximum likelihood, and Bayesian PMMH comparison.",
         font_size=14.2,
         color=TEXT_DARK,
     )
@@ -2050,8 +2048,8 @@ def build_slide_20_questions(prs: Presentation) -> None:
         (
             "MM",
             "Matteo\nMola",
-            "Bayesian PMCMC / SMC^{2}\nStationary AR(1) Priors\nMulti-Chain Posteriors\nComparison vs. IF2",
-            True,
+            "Bayesian Estimation (PMMH)\nStructDist Priors in particles\nMulti-Chain Diagnostics & R-hat\nHead-to-Head vs. IF2",
+            False,
         ),
     ]
 

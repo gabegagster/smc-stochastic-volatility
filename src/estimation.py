@@ -17,12 +17,21 @@ when phi_bounds="stationary"), and sigma = exp(eta_sigma).
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
+import time
+from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 
+import matplotlib
 import numpy as np
 import pandas as pd
+from particles import distributions as dists
+from particles import mcmc
+from particles import state_space_models as ssm
+import particles
 
 from src.base_model import (
+    ChMSV2Asset,
+    ChMSV4Asset,
     get_offdiag_pairs,
     get_parameter_names,
     params_dict_to_vectors,
@@ -668,3 +677,515 @@ def parameter_estimate_table(
             row["Error"] = row["Estimate"] - row["Reference"]
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# Role 4: Bayesian PMMH via `particles.mcmc.PMMH` & Head-to-Head Diagnostics
+# ---------------------------------------------------------------------------
+def _map_unconstrained_to_chmsv(kwargs: Mapping[str, Any]) -> Dict[str, float]:
+    """Convert unconstrained PMMH parameter dict into natural ChMSV parameters."""
+    mapped: Dict[str, float] = {}
+    for key, val in kwargs.items():
+        if key.startswith("phi_u_"):
+            suffix = key[len("phi_u_") :]
+            mapped[f"phi_{suffix}"] = float(1.0 / (1.0 + np.exp(-np.clip(float(val), -12.0, 12.0))))
+        elif key.startswith("log_sigma_"):
+            suffix = key[len("log_sigma_") :]
+            mapped[f"sigma_{suffix}"] = float(np.exp(np.clip(float(val), -12.0, 5.0)))
+        else:
+            mapped[key] = float(val)
+    return mapped
+
+
+class ChMSV2Unconstrained(ChMSV2Asset):
+    """Top-level picklable 2-asset ChMSV subclass accepting unconstrained PMMH parameters."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**_map_unconstrained_to_chmsv(kwargs))
+
+
+class ChMSV4Unconstrained(ChMSV4Asset):
+    """Top-level picklable 4-asset ChMSV subclass accepting unconstrained PMMH parameters."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**_map_unconstrained_to_chmsv(kwargs))
+
+
+def build_pmmh_prior(p: int) -> dists.StructDist:
+    """Build weakly informative Bayesian prior with unit-interval persistence phi in (0, 1)."""
+    prior_dict: Dict[str, dists.ProbDist] = {}
+    for i in range(1, p + 1):
+        prior_dict[f"mu_{i}"] = dists.Normal(loc=0.0, scale=2.0)
+        prior_dict[f"phi_u_{i}"] = dists.LogitD(dists.Beta(2.0, 1.5))
+        prior_dict[f"log_sigma_{i}"] = dists.Normal(loc=float(np.log(0.3)), scale=0.8)
+    for i, j in get_offdiag_pairs(p):
+        prior_dict[f"mu_{i}{j}"] = dists.Normal(loc=0.0, scale=1.0)
+        prior_dict[f"phi_u_{i}{j}"] = dists.LogitD(dists.Beta(2.0, 1.5))
+        prior_dict[f"log_sigma_{i}{j}"] = dists.Normal(loc=float(np.log(0.1)), scale=1.0)
+    return dists.StructDist(prior_dict)
+
+
+def _build_pmmh_rw_cov(
+    prior: dists.StructDist,
+    p: int,
+    proposal_scale: Optional[float] = None,
+) -> np.ndarray:
+    """Build diagonal random-walk covariance ordered identically to `prior.dtype`."""
+    scale_mult = float(1.0 if p == 2 else 0.45) if proposal_scale is None else float(proposal_scale)
+    sds = []
+    for name, _ in prior.dtype:
+        if name.startswith("mu_"):
+            suffix = name[3:]
+            sd = 0.06 if len(suffix) == 1 else 0.03
+        elif name.startswith("phi_u_"):
+            sd = 0.28
+        elif name.startswith("log_sigma_"):
+            sd = 0.10
+        else:
+            sd = 0.05
+        sds.append(sd * scale_mult)
+    return np.diag(np.asarray(sds, dtype=float) ** 2)
+
+
+def _make_pmmh_init(
+    y_obs: np.ndarray,
+    prior: dists.StructDist,
+    p: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Initialize PMMH chain near sample-covariance LDL' factor plus jitter (data-only)."""
+    cov_sample = np.cov(np.asarray(y_obs, dtype=float).T)
+    if cov_sample.ndim == 0:
+        cov_sample = np.array([[float(cov_sample)]])
+    cov_sample = cov_sample + 1e-4 * np.eye(p)
+    chol = np.linalg.cholesky(cov_sample)
+    diag = np.maximum(np.diag(chol), 1e-3)
+    unit_lower = chol / diag[None, :]
+    h0 = 2.0 * np.log(diag)
+
+    th0 = np.empty(1, dtype=prior.dtype)
+    for i in range(1, p + 1):
+        th0[f"mu_{i}"] = h0[i - 1] + float(rng.normal(0.0, 0.15))
+        th0[f"phi_u_{i}"] = 1.1 + float(rng.normal(0.0, 0.25))
+        th0[f"log_sigma_{i}"] = float(np.log(0.25) + rng.normal(0.0, 0.15))
+    for i, j in get_offdiag_pairs(p):
+        th0[f"mu_{i}{j}"] = float(unit_lower[i - 1, j - 1] + rng.normal(0.0, 0.05))
+        th0[f"phi_u_{i}{j}"] = 0.7 + float(rng.normal(0.0, 0.25))
+        th0[f"log_sigma_{i}{j}"] = float(np.log(0.08) + rng.normal(0.0, 0.15))
+    return th0
+
+
+def _pmmh_single_chain(task_args: Tuple[Any, ...]) -> Tuple[int, pd.DataFrame, Dict[str, Any]]:
+    """Top-level picklable worker executing one `particles.mcmc.PMMH` chain."""
+    (
+        run_idx,
+        y_obs,
+        p,
+        out_dir_str,
+        Nx,
+        niter,
+        chain_seed,
+        ess_rmin,
+        proposal_scale,
+    ) = task_args
+
+    rng = np.random.default_rng(chain_seed)
+    np.random.seed(chain_seed)
+
+    ssm_cls = ChMSV2Unconstrained if p == 2 else ChMSV4Unconstrained
+    prior = build_pmmh_prior(p)
+    rw_cov = _build_pmmh_rw_cov(prior, p=p, proposal_scale=proposal_scale)
+    th0 = _make_pmmh_init(y_obs, prior, p=p, rng=rng)
+
+    t0 = time.perf_counter()
+    sampler = mcmc.PMMH(
+        niter=int(niter),
+        verbose=0,
+        ssm_cls=ssm_cls,
+        prior=prior,
+        data=y_obs,
+        smc_options={"resampling": "systematic", "ESSrmin": float(ess_rmin)},
+        Nx=int(Nx),
+        theta0=th0,
+        adaptive=False,
+        rw_cov=rw_cov,
+    )
+    sampler.run()
+    elapsed = float(time.perf_counter() - t0)
+
+    names = get_parameter_names(p)
+    natural_cols: Dict[str, np.ndarray] = {}
+    for name in names:
+        if name.startswith("phi_"):
+            raw = sampler.chain.theta[f"phi_u_{name[4:]}"]
+            natural_cols[name] = 1.0 / (1.0 + np.exp(-np.clip(raw, -12.0, 12.0)))
+        elif name.startswith("sigma_"):
+            raw = sampler.chain.theta[f"log_sigma_{name[6:]}"]
+            natural_cols[name] = np.exp(np.clip(raw, -12.0, 5.0))
+        else:
+            natural_cols[name] = np.asarray(sampler.chain.theta[name], dtype=float)
+
+    chain_df = pd.DataFrame(natural_cols, columns=names)
+    out_dir = Path(out_dir_str)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    chain_df.to_csv(out_dir / f"chain_{run_idx:02d}.csv", index=False)
+
+    burn_idx = len(chain_df) // 2
+    run_info = {
+        "run": int(run_idx),
+        "seed": int(chain_seed),
+        "seconds": elapsed,
+        "acceptance_rate": float(sampler.acc_rate),
+        "Nx": int(Nx),
+        "niter": int(niter),
+        "mean_lpost": float(np.mean(sampler.chain.lpost[burn_idx:])),
+    }
+    return run_idx, chain_df, run_info
+
+
+def benchmark(
+    y_obs: np.ndarray,
+    p: int,
+    folder: Union[str, Path],
+    *,
+    Nx: int = 500,
+    niter: int = 4000,
+    runs: int = 6,
+    seed: int = 100,
+    workers: int = 1,
+    ess_rmin: Optional[float] = None,
+    proposal_scale: Optional[float] = None,
+) -> Tuple[Sequence[pd.DataFrame], pd.DataFrame]:
+    """Run multi-chain `particles.mcmc.PMMH`, persist CSV chains, and return diagnostics."""
+    y_arr = np.asarray(y_obs, dtype=float)
+    out_dir = Path(folder)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    resolved_ess = float(0.5 if p == 2 else 1.0) if ess_rmin is None else float(ess_rmin)
+
+    tasks = [
+        (
+            r + 1,
+            y_arr,
+            int(p),
+            str(out_dir),
+            int(Nx),
+            int(niter),
+            int(seed + r),
+            resolved_ess,
+            proposal_scale,
+        )
+        for r in range(runs)
+    ]
+
+    chains: Sequence[Optional[pd.DataFrame]] = [None] * runs
+    records: Sequence[Optional[Dict[str, Any]]] = [None] * runs
+
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=int(workers)) as executor:
+            for run_idx, chain_df, run_info in executor.map(_pmmh_single_chain, tasks):
+                chains[run_idx - 1] = chain_df
+                records[run_idx - 1] = run_info
+                print(
+                    f"  Chain {run_idx:02d}/{runs} (seed={run_info['seed']}): "
+                    f"{run_info['seconds']:.1f}s, acc={run_info['acceptance_rate']:.1%}, "
+                    f"mean lpost={run_info['mean_lpost']:.2f}"
+                )
+    else:
+        for task in tasks:
+            run_idx, chain_df, run_info = _pmmh_single_chain(task)
+            chains[run_idx - 1] = chain_df
+            records[run_idx - 1] = run_info
+            print(
+                f"  Chain {run_idx:02d}/{runs} (seed={run_info['seed']}): "
+                f"{run_info['seconds']:.1f}s, acc={run_info['acceptance_rate']:.1%}, "
+                f"mean lpost={run_info['mean_lpost']:.2f}"
+            )
+
+    runs_df = pd.DataFrame([rec for rec in records if rec is not None])
+    runs_df.to_csv(out_dir / "runs.csv", index=False)
+    return [ch for ch in chains if ch is not None], runs_df
+
+
+def _chain_ar1_ess(x: np.ndarray) -> float:
+    n = x.size
+    if n < 4:
+        return float(n)
+    if np.std(x) < 1e-12:
+        return 1.0
+    x0 = x[:-1] - np.mean(x[:-1])
+    x1 = x[1:] - np.mean(x[1:])
+    denom = np.sqrt(np.sum(x0 * x0) * np.sum(x1 * x1))
+    rho = 0.0 if denom <= 0.0 else float(np.sum(x0 * x1) / denom)
+    rho = float(np.clip(rho, -0.99, 0.99))
+    ess = n * (1.0 - rho) / (1.0 + rho)
+    return float(np.clip(ess, 1.0, float(n)))
+
+
+def _split_rhat_and_ess(halves: np.ndarray) -> Tuple[float, float]:
+    """Compute Gelman-Rubin split R-hat and effective sample size across split halves."""
+    m_chains, n_per = halves.shape
+    if m_chains < 2 or n_per < 4:
+        return 1.0, float(m_chains * n_per)
+    chain_means = np.mean(halves, axis=1)
+    chain_vars = np.var(halves, axis=1, ddof=1)
+    within = float(np.mean(chain_vars))
+    if within <= 1e-18:
+        return 1.0, float(m_chains * n_per)
+    between = float(n_per * np.var(chain_means, ddof=1))
+    var_hat = ((n_per - 1.0) / n_per) * within + (between / n_per)
+    rhat = float(np.sqrt(max(var_hat / within, 1.0)))
+
+    # Initial-positive-sequence autocorrelation sum across split chains
+    max_lag = min(n_per // 2, 100)
+    acov_sum = 0.0
+    prev_pair = np.inf
+    for k in range(1, max_lag, 2):
+        rho_k = []
+        for lag in (k, k + 1):
+            if lag >= n_per:
+                rho_k.append(0.0)
+                continue
+            covs = []
+            for c in range(m_chains):
+                y = halves[c] - chain_means[c]
+                covs.append(float(np.dot(y[:-lag], y[lag:]) / n_per))
+            rho_val = 1.0 - (within - float(np.mean(covs))) / max(var_hat, 1e-18)
+            rho_k.append(rho_val)
+        pair_sum = rho_k[0] + rho_k[1]
+        if pair_sum <= 0.0 or pair_sum > prev_pair:
+            break
+        acov_sum += pair_sum
+        prev_pair = pair_sum
+
+    tau = max(1.0 + 2.0 * acov_sum, 1.0)
+    ess = float(np.clip((m_chains * n_per) / tau, 1.0, float(m_chains * n_per)))
+    return rhat, ess
+
+
+def summarize(
+    chains: Sequence[pd.DataFrame],
+    reference: Mapping[str, float],
+    *,
+    simulated: bool = True,
+    burn: float = 0.5,
+) -> pd.DataFrame:
+    """Summarize multi-chain PMMH posterior means, intervals, split R-hat, and errors."""
+    names = list(chains[0].columns)
+    post_arrays = []
+    split_arrays = []
+    for ch in chains:
+        start = int(burn * len(ch))
+        arr = ch.iloc[start:][names].to_numpy(dtype=float)
+        post_arrays.append(arr)
+        half = arr.shape[0] // 2
+        if half >= 4:
+            split_arrays.append(arr[:half])
+            split_arrays.append(arr[half : 2 * half])
+
+    pooled = np.vstack(post_arrays)
+    chain_means = np.vstack([arr.mean(axis=0) for arr in post_arrays])
+    split_tensor = np.stack(split_arrays, axis=0) if split_arrays else None
+
+    rows = []
+    for j, name in enumerate(names):
+        col = pooled[:, j]
+        rhat, ess_split = (
+            _split_rhat_and_ess(split_tensor[:, :, j])
+            if split_tensor is not None
+            else (np.nan, float(pooled.shape[0]))
+        )
+        ess_ar1 = float(sum(_chain_ar1_ess(arr[:, j]) for arr in post_arrays))
+        ref_val = float(reference[name])
+        row: Dict[str, Any] = {
+            "PMMH_mean": float(np.mean(col)),
+            "q025": float(np.quantile(col, 0.025)),
+            "q975": float(np.quantile(col, 0.975)),
+            "run_sd": float(np.std(chain_means[:, j], ddof=1)) if len(post_arrays) > 1 else 0.0,
+            "ess_ar1": ess_ar1,
+            "split_Rhat": rhat,
+            "ess_split": ess_split,
+            "reference": ref_val,
+        }
+        if simulated:
+            errs = chain_means[:, j] - ref_val
+            row["ME"] = float(np.mean(errs))
+            row["RMSE"] = float(np.sqrt(np.mean(errs**2)))
+        rows.append(row)
+
+    df = pd.DataFrame(rows, index=names)
+    df.index.name = "parameter"
+    return df
+
+
+def compute_likelihood_noise(
+    y_obs: np.ndarray,
+    params: Mapping[str, float],
+    *,
+    p: int = 4,
+    particle_counts: Sequence[int] = (250, 500, 1000, 2000),
+    repeats: int = 8,
+    ess_rmin: float = 1.0,
+    seed: int = 9100,
+) -> pd.DataFrame:
+    """Measure Bootstrap PF log-likelihood noise and runtime across particle counts."""
+    y_arr = np.asarray(y_obs, dtype=float)
+    ssm_cls = ChMSV2Asset if p == 2 else ChMSV4Asset
+    model = ssm_cls(**dict(params))
+    rows = []
+    for idx, n_part in enumerate(particle_counts):
+        lls = []
+        times = []
+        for r in range(repeats):
+            np.random.seed(int(seed + idx * 100 + r))
+            t0 = time.perf_counter()
+            alg = particles.SMC(
+                fk=ssm.Bootstrap(ssm=model, data=y_arr),
+                N=int(n_part),
+                resampling="systematic",
+                ESSrmin=float(ess_rmin),
+                collect="off",
+            )
+            alg.run()
+            times.append(time.perf_counter() - t0)
+            lls.append(float(alg.logLt))
+        rows.append(
+            {
+                "N": int(n_part),
+                "mean_log_likelihood": float(np.mean(lls)),
+                "sd_log_likelihood": float(np.std(lls, ddof=1)) if repeats > 1 else 0.0,
+                "seconds_per_filter": float(np.mean(times)),
+                "repeats": int(repeats),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def compare_likelihood(
+    y_obs: np.ndarray,
+    points: Mapping[str, Mapping[str, float]],
+    *,
+    p: int = 4,
+    N: int = 2000,
+    repeats: int = 10,
+    ess_rmin: Optional[float] = None,
+    seed: int = 9200,
+) -> pd.DataFrame:
+    """Evaluate fixed-parameter Bootstrap PF log-likelihood across estimation methods."""
+    y_arr = np.asarray(y_obs, dtype=float)
+    ssm_cls = ChMSV2Asset if p == 2 else ChMSV4Asset
+    resolved_ess = float(0.5 if p == 2 else 1.0) if ess_rmin is None else float(ess_rmin)
+
+    rows = []
+    for idx, (method_name, param_map) in enumerate(points.items()):
+        model = ssm_cls(**{k: float(v) for k, v in param_map.items()})
+        lls = []
+        for r in range(repeats):
+            np.random.seed(int(seed + idx * 100 + r))
+            alg = particles.SMC(
+                fk=ssm.Bootstrap(ssm=model, data=y_arr),
+                N=int(N),
+                resampling="systematic",
+                ESSrmin=resolved_ess,
+                collect="off",
+            )
+            alg.run()
+            lls.append(float(alg.logLt))
+        arr = np.asarray(lls, dtype=float)
+        m = float(np.max(arr))
+        lme = float(m + np.log(np.mean(np.exp(arr - m))))
+        if repeats > 1:
+            jk = np.array([m + np.log(np.mean(np.exp(np.delete(arr, i) - m))) for i in range(repeats)])
+            jk_se = float(np.sqrt(((repeats - 1) / repeats) * np.sum((jk - np.mean(jk)) ** 2)))
+        else:
+            jk_se = 0.0
+        rows.append(
+            {
+                "method": method_name,
+                "mean_log_likelihood": float(np.mean(arr)),
+                "sd_log_likelihood": float(np.std(arr, ddof=1)) if repeats > 1 else 0.0,
+                "logmeanexp": lme,
+                "jackknife_se": jk_se,
+                "N": int(N),
+                "repeats": int(repeats),
+            }
+        )
+    return pd.DataFrame(rows).set_index("method")
+
+
+def plot_results(
+    chains: Sequence[pd.DataFrame],
+    folder: Union[str, Path],
+    *,
+    reference: Optional[Mapping[str, float]] = None,
+    burn: float = 0.5,
+    title: Optional[str] = None,
+) -> None:
+    """Save multi-chain PMMH trace, density, and 95% credible interval figures."""
+    import matplotlib.pyplot as plt
+
+    out_dir = Path(folder)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    names = list(chains[0].columns)
+    npar = len(names)
+    ncols = 3 if npar <= 9 else 5
+    nrows = int(np.ceil(npar / ncols))
+    post_chains = [ch.iloc[int(burn * len(ch)) :][names] for ch in chains]
+    pooled = pd.concat(post_chains, axis=0)
+
+    # 1. Trace plots
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.8 * ncols, 2.5 * nrows))
+    for ax, name in zip(np.asarray(axes).ravel(), names):
+        for ch in post_chains:
+            ax.plot(ch[name].to_numpy(), lw=0.6, alpha=0.65)
+        if reference is not None and name in reference:
+            ax.axhline(float(reference[name]), color="black", linestyle="--", lw=1.0)
+        ax.set_title(name, fontsize=9.5)
+        ax.grid(alpha=0.2)
+    for ax in np.asarray(axes).ravel()[npar:]:
+        ax.set_visible(False)
+    if title:
+        fig.suptitle(f"{title}: Post-Burn-In Traces", fontsize=11.5, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_dir / "trace_plots.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+    # 2. Posterior densities
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.8 * ncols, 2.5 * nrows))
+    for ax, name in zip(np.asarray(axes).ravel(), names):
+        vals = pooled[name].to_numpy()
+        ax.hist(vals, bins=30, density=True, color="#008BD2", alpha=0.45, edgecolor="none")
+        ax.axvline(float(np.mean(vals)), color="#002752", lw=1.4, label="PMMH mean")
+        if reference is not None and name in reference:
+            ax.axvline(float(reference[name]), color="black", linestyle="--", lw=1.1, label="Ref")
+        ax.set_title(name, fontsize=9.5)
+        ax.grid(alpha=0.2)
+    for ax in np.asarray(axes).ravel()[npar:]:
+        ax.set_visible(False)
+    if title:
+        fig.suptitle(f"{title}: Posterior Densities", fontsize=11.5, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_dir / "posterior_densities.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+    # 3. 95% credible intervals
+    fig, ax = plt.subplots(figsize=(10.5, max(4.2, 0.34 * npar)))
+    y_pos = np.arange(npar)
+    means = np.array([pooled[n].mean() for n in names])
+    q025 = np.array([pooled[n].quantile(0.025) for n in names])
+    q975 = np.array([pooled[n].quantile(0.975) for n in names])
+    ax.hlines(y_pos, q025, q975, color="#008BD2", lw=2.2, label="95% Credible Interval")
+    ax.plot(means, y_pos, "o", color="#002752", ms=5, label="PMMH Posterior Mean")
+    if reference is not None:
+        refs = np.array([float(reference[n]) for n in names])
+        ax.plot(refs, y_pos, "D", color="#D97706", ms=4.5, label="Reference")
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(names, fontsize=8.5)
+    ax.invert_yaxis()
+    ax.grid(axis="x", alpha=0.25)
+    ax.legend(loc="best", fontsize=8.5)
+    if title:
+        ax.set_title(title, fontsize=11.0, fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(out_dir / "credible_intervals.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
