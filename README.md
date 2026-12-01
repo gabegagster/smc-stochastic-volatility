@@ -25,17 +25,18 @@ This repository contains the codebase for our group project on **Multivariate St
 ├── plots/
 │   ├── fig1_real_4assets_prices_and_returns.png <- Reproduction of Fig. 1 (Szczepocki, 2023)
 │   └── simulated_chmsv_datasets_overview.png    <- Ground-truth volatilities & correlations of simulated data
+├── results/                                 <- IF2 parameter estimates, recovery ME/RMSE tables & convergence plots
 ├── tables/
 │   ├── table1_summary_statistics.tex        <- Standalone compilable LaTeX document with descriptive & comparison tables
 │   ├── table1_summary_statistics.pdf        <- Compiled PDF ready for preview / reports
 │   ├── tab_descriptive_stats.tex            <- Table fragment ready to \input into reports
 │   └── tab_comparison_paper.tex             <- Comparison fragment ready to \input into reports
 ├── src/
-│   ├── __init__.py                          <- Package exports for ChMSV models, helpers, and data loaders
+│   ├── __init__.py                          <- Package exports for ChMSV models, helpers, estimation, and data loaders
 │   ├── base_model.py                        <- Role 1: Data & Base ChMSV Model Setup (Gabriel)
-│   ├── filtering.py                         <- Placeholder for Role 2 (Bootstrap PF & Dynamic Correlations)
+│   ├── filtering.py                         <- Role 2: Bootstrap PF, CLT Scaling & Dynamic Correlations
 │   ├── smoothing.py                         <- Placeholder for teammate modules
-│   └── estimation.py                        <- Placeholder for Role 3 (IF2) / Role 4 (PMCMC / SMC^2)
+│   └── estimation.py                        <- Role 3 (IF2 MLE) & Role 4 comparator (PMMH)
 ├── run_pipeline.py                          <- Role 1 setup & verification runner script
 ├── requirements.txt                         <- Python dependencies
 └── README.md                                <- Project overview & teammate quick-start guide
@@ -172,5 +173,5 @@ Detailed LaTeX summary statistics and replication tables are available in the [`
 | :--- | :--- | :--- |
 | **1. Data & Base ChMSV Model Setup** (Gabriel) | `src/base_model.py`, `data/`, `notebooks/`, `tables/` | 4-asset & 2-asset `ChMSV` classes in `particles`, state-to-correlation helpers (Eqs. 4–7), cleaned real 4-asset dataset (2018–2023), 2-asset & 4-asset simulated datasets, LaTeX tables |
 | **2. Task 1 – Bootstrap PF & Dynamic Correlations** | `src/filtering.py` | Bootstrap PF pipeline extracting volatilities, dynamic correlations & log-likelihoods; 10-run variability benchmark on simulated data; reproduction of Figs. 2, 3, 4 on real data |
-| **3. Task 2 & 3 – Iterated Filtering (IF2)** | `src/estimation.py` / `src/smoothing.py` | IF2 algorithm (Ionides et al., 2015) with random-walk parameter perturbations & geometric cooling (alpha = 0.5); 10+ run ME/RMSE recovery (Table 3) & real 4-asset estimation (Table 2) |
+| **3. Task 2 & 3 – Iterated Filtering (IF2)** | `src/estimation.py`, `results/` | Implemented IF2 (Ionides et al., 2015) with full swarm carry-over, logit persistence & continuous `pomp` cooling (`alpha = 0.5` per 50 iters); 10-run ME/RMSE recovery (Table 3) & real 4-asset estimation |
 | **4. Task 4 – Competing Estimator (PMCMC / SMC^2)** | `src/estimation.py` | Bayesian parameter estimation via `particles.mcmc` (PMMH / Particle Gibbs) or `particles.smc_samplers` (SMC^2); multi-chain variability & head-to-head comparison vs. IF2 |

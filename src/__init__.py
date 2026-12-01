@@ -47,6 +47,17 @@ from .base_model import (
     states_to_volatility_and_correlation,
     vectors_to_params_dict,
 )
+from .estimation import (
+    make_if2_initial_params,
+    parameter_estimate_table,
+    params_to_unconstrained,
+    run_if2,
+    run_if2_recovery_benchmark,
+    run_pmmh,
+    simulate_chmsv,
+    unconstrained_to_params,
+    unconstrained_to_vectors,
+)
 
 __all__ = [
     "PROJECT_ROOT",
@@ -88,4 +99,13 @@ __all__ = [
     "load_simulated_chmsv_dataset",
     "plot_figure1_real_data",
     "plot_simulated_datasets_overview",
+    "make_if2_initial_params",
+    "parameter_estimate_table",
+    "params_to_unconstrained",
+    "run_if2",
+    "run_if2_recovery_benchmark",
+    "run_pmmh",
+    "simulate_chmsv",
+    "unconstrained_to_params",
+    "unconstrained_to_vectors",
 ]

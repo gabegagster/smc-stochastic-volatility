@@ -653,7 +653,7 @@ def build_slide_02_agenda(prs: Presentation) -> None:
         ("Use Case, Motivation & Empirical Data", "01", False),
         ("Phase I: ChMSV State-Space Model & Synthetic Benchmarks", "02", False),
         ("Phase II: Bootstrap Particle Filter & Safe-Haven Results", "03", False),
-        ("Phase III: Iterated Filtering (IF2)", "04", True),
+        ("Phase III: Iterated Filtering (IF2)", "04", False),
         ("Phase IV: Bayesian Estimation (PMCMC / SMC^{2})", "05", True),
         ("Evaluation & Conclusion", "06", False),
     ]
@@ -802,12 +802,12 @@ def build_slide_04_architecture(prs: Presentation) -> None:
         (
             "Phase III:\nIterated Filtering (IF2)",
             [
-                "Implement IF2 with cooling schedule (α = 0.5)",
-                "Run 10+ Monte Carlo recovery checks (Table 3)",
-                "Estimate Table 2 MLE parameters on real data",
+                "Carry parameter swarm with /50 cooling (α = 0.5)",
+                "Run 10-simulation recovery checks (Table 3)",
+                "Fit real 4-asset MLE (log L = -9878.71 vs. -9972.73)",
             ],
-            ASSETS_DIR / "icon_if2_muted.png",
-            True,
+            ASSETS_DIR / "icon_model.png",
+            False,
         ),
         (
             "Phase IV:\nPMCMC / SMC^{2}",
@@ -1559,15 +1559,15 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
     bullets = [
         (
             "Plug-and-Play MLE:",
-            "Estimates all 30 ChMSV parameters via forward simulation and density evaluation; no MCMC or priors required.",
+            "Estimates all 30 ChMSV parameters jointly in unconstrained (μ, logit(φ), log(σ)) coordinates; no priors required.",
         ),
         (
-            "Random-Walk Perturbations:",
-            "Augments parameters with time-varying perturbations (initial σ_{0} = 0.01) to smooth the particle likelihood.",
+            "Swarm Carry-Over & Perturbations:",
+            "Propagates the full resampled parameter swarm across M = 200 passes with random-walk noise (σ_{0} = 0.005).",
         ),
         (
-            "Geometric Cooling Schedule:",
-            "Iterates M = 200 filter passes (N = 1,000) with decay α = 0.5 until parameter variance collapses to the MLE.",
+            "Continuous Geometric Cooling:",
+            "Shrinks perturbation SD by α = 0.5 every 50 iterations (N = 1,000) until the cloud concentrates at the MLE.",
         ),
     ]
     add_bullets(
@@ -1579,13 +1579,13 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         items=bullets,
         font_size=14.0,
         space_after=14.0,
-        lead_color=SLATE_MUTED,
-        body_color=TEXT_MUTED,
-        bullet_hex="7A8EA3",
+        lead_color=NAVY,
+        body_color=TEXT_DARK,
+        bullet_hex="002752",
     )
 
-    # Muted compiled IF2 perturbation/cooling equation box
-    add_rounded_card(slide, left=SLIDE_MARGIN_X, top=4.98, width=6.05, height=1.60, fill_rgb=CARD_BG_TBD, border_rgb=BORDER_TBD, dashed=True)
+    # Compiled IF2 perturbation/cooling equation box
+    add_rounded_card(slide, left=SLIDE_MARGIN_X, top=4.98, width=6.05, height=1.60, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
     add_textbox(
         slide,
         left=SLIDE_MARGIN_X + CARD_PAD_X,
@@ -1595,7 +1595,7 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         text="Parameter Perturbation & Cooling Rule (Ionides et al., 2015)",
         font_size=12.5,
         bold=True,
-        color=SLATE_MUTED,
+        color=NAVY,
         align=PP_ALIGN.CENTER,
     )
     add_picture_fit(
@@ -1607,9 +1607,9 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         max_h=0.80,
     )
 
-    # Right muted pipeline card
+    # Right active pipeline card
     cx, cy, cw, ch = 7.15, CONTENT_TOP, 5.38, 5.04
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG_TBD, border_rgb=BORDER_TBD, dashed=True)
+    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
     ix = cx + CARD_PAD_X
     iw = cw - 2 * CARD_PAD_X
     add_textbox(
@@ -1621,19 +1621,19 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         text="IF2 Estimation Pipeline",
         font_size=14.5,
         bold=True,
-        color=SLATE_MUTED,
+        color=NAVY,
         align=PP_ALIGN.CENTER,
         valign=MSO_ANCHOR.MIDDLE,
     )
 
     steps = [
-        ("1. Perturbed Parameter Cloud", "Initialize θ_{0}^{n} with random-walk scale σ_{0} = 0.01"),
-        ("2. Bootstrap Particle Filter Pass", "Propagate (X_{t}^{n}, θ_{t}^{n}) across t = 1..T and resample"),
-        ("3. Geometric Cooling (m = 1..200)", "Shrink perturbation std via σ_{m} = σ_{0} α^{(m-1)/M}"),
+        ("1. Perturbed Parameter Swarm", "Initialize (X_{0}^{n}, η_{0}^{n}) with σ_{0} = 0.005 in unconstrained space"),
+        ("2. Augmented Particle Filtering", "Perturb, propagate, weight, and resample across t = 1..T"),
+        ("3. Continuous Cooling & Carry-Over", "Shrink σ_{m,t} = σ_{0} α^{(m+t/T)/50} and pass swarm forward"),
     ]
     y_curr = cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP
     for st_title, st_sub in steps:
-        add_pipeline_box(slide, left=ix, top=y_curr, width=iw, height=0.74, title=st_title, subtitle=st_sub, muted=True)
+        add_pipeline_box(slide, left=ix, top=y_curr, width=iw, height=0.74, title=st_title, subtitle=st_sub, muted=False)
         add_textbox(
             slide,
             left=ix,
@@ -1643,7 +1643,7 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
             text="↓",
             font_size=15.0,
             bold=True,
-            color=SLATE_MUTED,
+            color=NAVY,
             align=PP_ALIGN.CENTER,
             valign=MSO_ANCHOR.MIDDLE,
         )
@@ -1655,10 +1655,10 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         top=y_curr,
         width=iw,
         height=(cy + ch - CARD_PAD_BOTTOM) - y_curr,
-        title="4. Converged MLE & Numerical Hessian SEs",
-        subtitle="Table 3 synthetic recovery  |  Table 2 real 4-asset fit",
+        title="4. Converged MLE & Fixed-PF Evaluation",
+        subtitle="10-run synthetic recovery  |  Real 4-asset MLE benchmark",
         dark=True,
-        muted=True,
+        muted=False,
     )
 
 
@@ -1672,7 +1672,7 @@ def build_slide_15_if2_results(prs: Presentation) -> None:
     )
 
     cx, cy, cw, ch = SLIDE_MARGIN_X, CONTENT_TOP, 5.55, 3.16
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG_TBD, border_rgb=BORDER_TBD, dashed=True)
+    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
     ix = cx + CARD_PAD_X
     iw = cw - 2 * CARD_PAD_X
     add_textbox(
@@ -1681,31 +1681,31 @@ def build_slide_15_if2_results(prs: Presentation) -> None:
         top=cy + CARD_PAD_TOP,
         width=iw,
         height=CARD_TITLE_H,
-        text="Table 3: Simulated Parameter Recovery (10+ Runs)",
+        text="Table 3: Simulated Parameter Recovery (10 Runs)",
         font_size=13.8,
         bold=True,
-        color=SLATE_MUTED,
+        color=NAVY,
         valign=MSO_ANCHOR.MIDDLE,
     )
-    t3_headers = ["Param Group", "Mean Error (ME)", "RMSE", "Paper ME Range"]
+    t3_headers = ["Param Group", "ME Range", "Mean RMSE", "Paper ME"]
     t3_rows = [
-        ["Log-Vol (μ_{i})", "--", "--", "-0.23 .. 0.17"],
-        ["Log-Vol (φ_{i})", "--", "--", "-0.02 .. 0.08"],
-        ["Log-Vol (σ_{ηi})", "--", "--", "-0.05 .. 0.10"],
-        ["Cholesky (μ, φ, σ)", "--", "--", "-0.19 .. 0.16"],
+        ["Log-Vol (μ_{i})", "-0.16 .. 0.16", "0.264", "-0.23 .. 0.17"],
+        ["Log-Vol (φ_{i})", "-0.16 .. 0.03", "0.130", "-0.02 .. 0.08"],
+        ["Log-Vol (σ_{ηi})", "-0.02 .. 0.10", "0.152", "-0.05 .. 0.10"],
+        ["Cholesky (μ, φ, σ)", "-0.31 .. 0.31", "0.200", "-0.19 .. 0.16"],
     ]
     add_styled_table(
         slide,
         left=ix,
         top=cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-        col_widths=[1.58, 1.15, 0.90, 1.44],
+        col_widths=[1.58, 1.18, 0.95, 1.36],
         headers=t3_headers,
         rows=t3_rows,
         font_size=10.2,
         row_height=0.42,
         header_height=0.38,
         col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.RIGHT],
-        muted=True,
+        muted=False,
     )
 
     add_titled_bullet_card(
@@ -1716,23 +1716,22 @@ def build_slide_15_if2_results(prs: Presentation) -> None:
         height=1.70,
         title="Real 4-Asset IF2 Estimates vs. Table 2",
         items=[
-            ("Estimated Log-Likelihood:", "-- (Paper Table 2: -9972.73 ± 0.65)."),
-            ("Parameter Concordance:", "Numerical Hessian SEs and comparison across 30 parameters."),
+            ("10-Run Fixed-PF Fit:", "Logmeanexp -9878.71 (±1.10); mean -9884.33 vs. Table 2 (-9972.73 ±0.65)."),
+            ("Parameter Concordance:", "Log-vol φ_{i} matches Table 2 within 0.006–0.020; final IF2 pass -9868.33."),
         ],
         title_size=13.5,
-        font_size=12.0,
-        space_after=7.0,
-        muted=True,
+        font_size=11.8,
+        space_after=6.5,
+        muted=False,
     )
 
-    add_muted_plot_frame(
+    add_picture_fit(
         slide,
+        ASSETS_DIR / "chart_slide15_if2.png",
         left=6.58,
         top=CONTENT_TOP,
-        width=5.95,
-        height=3.16,
-        title="IF2 Convergence Trajectories & Log-Likelihood Trace",
-        details="200-iteration cooling trajectory curves across parameter families and log-likelihood progression toward the MLE.",
+        max_w=5.95,
+        max_h=3.16,
     )
 
     add_titled_bullet_card(
@@ -1741,15 +1740,15 @@ def build_slide_15_if2_results(prs: Presentation) -> None:
         top=4.88,
         width=5.95,
         height=1.70,
-        title="Bias & Cooling Sensitivity",
+        title="Key Estimation Diagnostics",
         items=[
-            ("Long-Term Mean Support:", "Assess ME symmetry and whether unbounded μ_{i} shows largest RMSE."),
-            ("Hyperparameter Stability:", "Sensitivity to cooling rate α and initial perturbation scale σ_{0}."),
+            ("Unbounded Mean Spread:", "As in Szczepocki (2023), unbounded μ_{i} shows largest RMSE (0.21–0.32)."),
+            ("Convergence Stability:", "Swarm carry-over, logit(φ), and /50 cooling cut recovery RMSE by ~10x."),
         ],
         title_size=13.5,
-        font_size=12.0,
-        space_after=7.0,
-        muted=True,
+        font_size=11.8,
+        space_after=6.5,
+        muted=False,
     )
 
 
@@ -1988,8 +1987,8 @@ def build_slide_19_conclusion(prs: Presentation) -> None:
         ),
         (
             "Phase III (Iterated Filtering, IF2):",
-            "Simulated Table 3 ME/RMSE parameter recovery benchmark and real 4-asset MLE estimates.",
-            True,
+            "Validated 30-parameter recovery across 10 simulations (RMSE 0.13–0.26) and achieved -9878.71 log-likelihood on real 4-asset data.",
+            False,
         ),
         (
             "Phase IV (Bayesian PMCMC / SMC^{2}):",
@@ -2019,7 +2018,7 @@ def build_slide_19_conclusion(prs: Presentation) -> None:
     _add_rich_runs(p2, "Takeaway: ", font_size=14.2, bold=True, color=NAVY)
     _add_rich_runs(
         p2,
-        "The ChMSV StateSpaceModel and Bootstrap Particle Filter pipeline are fully validated in Python (particles), providing a solid foundation for IF2 and Bayesian estimation.",
+        "The ChMSV StateSpaceModel, Bootstrap Particle Filter, and Iterated Filtering (IF2) pipelines are validated in Python (particles), ready for Phase IV Bayesian comparison.",
         font_size=14.2,
         color=TEXT_DARK,
     )
@@ -2045,8 +2044,8 @@ def build_slide_20_questions(prs: Presentation) -> None:
         (
             "TP",
             "Tomàs Planelles\nAlonso",
-            "Iterated Filtering (IF2)\nGeometric Cooling (α = 0.5)\nTable 3 ME/RMSE Recovery\nTable 2 Real 4-Asset MLE",
-            True,
+            "Iterated Filtering (IF2)\nSwarm Carry-Over & Cooling\nTable 3 ME/RMSE Recovery\nTable 2 Real 4-Asset MLE",
+            False,
         ),
         (
             "MM",

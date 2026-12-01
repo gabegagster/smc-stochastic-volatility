@@ -2,11 +2,11 @@
 
 **Course:** Sequential Monte Carlo (`particles`), Prof. Nicolas Chopin (ENSAE Paris)  
 **Presentation Date:** 17 December 2026  
-**Estimated Total Time (Implemented Slides):** ~11 minutes (10 min 50 s across 16 slides) + Q&A  
+**Estimated Total Time (Implemented Slides):** ~12.5 minutes (12 min 30 s across 18 slides) + Q&A  
 **Reference Paper:** Szczepocki, P. (2023). *Estimation of the Cholesky Multivariate Stochastic Volatility Model Using Iterated Filtering.* Econometrics. Ekonometria. Advances in Applied Data Analysis, 27(4), 44–58.  
 **Deck Files:** `presentation/smc_chmsv_ensae_presentation.pptx` / `presentation/smc_chmsv_ensae_presentation.pdf`
 
-> **Note:** Speaker roles are left unassigned. Notes below cover the implemented slides (**Slides 1–13** and **Slides 18–20**); upcoming estimation slides (**Slides 14–17**) are omitted until those modules are implemented.
+> **Note:** Speaker roles are left unassigned. Notes below cover the implemented slides (**Slides 1–15** and **Slides 18–20**); upcoming Bayesian estimation slides (**Slides 16–17**) are omitted until those modules are implemented.
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### Slide 2: Agenda *(~20s)*
 * **Spoken Script:**  
-  "Here is our roadmap: first, the financial motivation and empirical data setup; second, formulating the ChMSV model as a state-space model in `particles` alongside synthetic benchmarks; third, live state tracking with a Bootstrap Particle Filter and our empirical safe-haven findings; and finally, evaluation and conclusions."
+  "Here is our roadmap: first, the financial motivation and empirical data setup; second, formulating the ChMSV model as a state-space model in `particles` alongside synthetic benchmarks; third, live state tracking with a Bootstrap Particle Filter and our empirical safe-haven findings; fourth, frequentist parameter estimation via Iterated Filtering (IF2); and finally, evaluation and conclusions."
 * **Transition:** "Let's begin with why dynamic correlation is needed in practice."
 
 ---
@@ -39,8 +39,8 @@
 
 ### Slide 4: Project Scope & Architecture *(~30s)*
 * **Spoken Script:**  
-  "Our work is organized into four modular phases. The first two (empirical data preparation with the vectorized `ChMSV` state-space model, and live state tracking with the Bootstrap Particle Filter) are fully implemented and verified, while the two parameter-estimation phases will plug directly into the same state-space formulation."
-* **Visual Cue:** Point to the two active cards on the left (`Phase I` and `Phase II`).
+  "Our work is organized into four modular phases. The first three (empirical data preparation with the vectorized `ChMSV` state-space model, live state tracking with the Bootstrap Particle Filter, and 30-parameter maximum likelihood estimation via Iterated Filtering) are fully implemented and verified, while Bayesian estimation in Phase IV will plug directly into the same state-space formulation."
+* **Visual Cue:** Point to the three active cards (`Phase I`, `Phase II`, and `Phase III`).
 * **Transition:** "Let's zoom in on Phase I, starting with the empirical dataset."
 
 ---
@@ -125,11 +125,30 @@
   "Figure 4 plots the three cross-correlations among the candidates themselves. Gold shows low-to-moderate correlation with both Bitcoin and Ethereum, briefly dipping **negative** during episodes in late 2018, mid-2019, and early 2022, offering genuine cross-asset diversification.  
   In sharp contrast, **Bitcoin and Ethereum** remain strongly and noisily co-moving (roughly `0.40 to 0.95`), meaning holding both cryptocurrencies adds very little diversification benefit relative to one another."
 * **Visual Cue:** Contrast the green/cyan Gold–Crypto lines dipping below `0` against the pink BTC–ETH curve hovering near `0.4–0.95`.
-* **Transition:** "Let's wrap up with the main methodological insights and limitations observed so far."
+* **Transition:** "Now let's move from fixed-parameter filtering to estimating all 30 model parameters from data using Iterated Filtering (IF2)."
 
 ---
 
-*(Slides 14–17 are upcoming parameter-estimation placeholders and are not included in these notes yet.)*
+### Slide 14: Iterated Filtering (IF2) - Algorithm Setup *(~45s)*
+* **Spoken Script:**  
+  "Before we used Table 2 parameters as fixed inputs; now in Phase III we estimate all 30 ChMSV parameters from scratch using **Iterated Filtering (IF2)**, starting from generic uninformative values.  
+  Because persistence $\phi$ must lie in $(0, 1)$ and volatility noise $\sigma$ must be strictly positive, we work in unconstrained coordinates $(\mu, \mathrm{logit}(\phi), \log(\sigma))$. Each of the $M = 200$ passes augments the latent states with parameter particles ($N = 1{,}000$), perturbs them with random-walk noise starting at $\sigma_0 = 0.005$, resamples the joint `(state, parameter)` cloud at each day $t$, and carries that entire swarm forward into the next iteration.  
+  Following `pomp`'s continuous geometric schedule, perturbation intensity shrinks by $\alpha = 0.5$ every 50 iterations (so 16-fold smaller over 200 passes), letting the swarm converge smoothly toward the maximum likelihood estimate."
+* **Visual Cue:** Point to the cooling formula at bottom left and walk down steps 1 to 4 on the right.
+* **Transition:** "Next, we benchmark IF2 parameter recovery on synthetic simulations and evaluate our empirical fit on real 4-asset data."
+
+---
+
+### Slide 15: Iterated Filtering (IF2) - Recovery & Real Fit *(~55s)*
+* **Spoken Script:**  
+  "On the top left, Table 3 summarizes parameter recovery across 10 independent 4-asset simulations of length $T = 1{,}258$. Mean errors stay small and roughly centered near zero across every parameter block: `0.130` mean RMSE for log-volatility persistence $\phi_i$, `0.152` for innovation noise $\sigma_{\eta i}$, `0.200` across all 18 Cholesky parameters, and `0.264` for unbounded long-run means $\mu_i$, matching Szczepocki's finding that unbounded $\mu_i$ exhibits the widest spread.  
+  On the top right and bottom left, applying IF2 to the real 2018-2023 four-asset returns climbs cleanly in log-likelihood. Evaluating the final parameter estimate with 10 independent fixed-parameter particle filter passes gives a `logmeanexp` of **`-9878.71`** (jackknife SE `1.10`), outperforming Table 2's `-9972.73` while matching the paper's log-volatility persistences (`0.935`, `0.861`, `0.727`, `0.859`) within `0.006-0.020`."
+* **Visual Cue:** Point to the Table 3 RMSE column on the left, then contrast the dark IF2 curve with the dashed amber Table 2 line in the top-right trajectory chart.
+* **Transition:** "With Phases I to III in place, let's summarize our main methodological findings."
+
+---
+
+*(Slides 16–17 are upcoming Bayesian estimation placeholders and are not included in these notes yet.)*
 
 ---
 
@@ -149,7 +168,8 @@
   "To summarize what we have completed:  
   - We aligned 1,258 daily Stooq returns across SPX, Gold, Bitcoin, and Ethereum matching Table 1 and implemented vectorized 2D and 4D `ChMSV` models in `particles` alongside synthetic benchmarks.  
   - We validated our Bootstrap Particle Filter on synthetic truth (`0.180` SPX vol RMSE, `0.026` corr RMSE), confirmed $\mathcal{O}(N^{-1/2})$ CLT scaling, reproduced Table 2's log-likelihood (`-9975.17`), and confirmed that none of the three candidates acted as a strong safe haven during 2018–2023.  
-  Overall, the `ChMSV` `StateSpaceModel` and Bootstrap Particle Filter pipeline are fully validated in Python (`particles`), providing the foundation for parameter estimation."
+  - We implemented 30-parameter IF2 with full swarm carry-over and continuous geometric cooling, achieving `0.13-0.26` group RMSE across 10 synthetic runs and `-9878.71` log-likelihood on the real 4-asset dataset.  
+  Overall, Phases I through III (modeling, Bootstrap filtering, and IF2 estimation) are validated in Python (`particles`), ready for Phase IV Bayesian comparison."
 * **Visual Cue:** Point to the two active summary bullets and the bottom Takeaway line.
 * **Transition:** "Thank you for your attention; we are happy to take any questions."
 
@@ -181,3 +201,9 @@
 
 6. **Why did Ethereum's daily close timestamp matter in Table 1 replication?**  
    Crypto trades 24/7, so daily log-returns depend on when a data provider cuts the daily candle. Standard `00:00 UTC` feeds merge two sell-off waves on 12 March 2020 into a `-55.07%` return (distorting kurtosis to `12.62`). Stooq.pl is based in Poland and cuts daily candles at **Warsaw midnight (`00:00 CET/CEST`)**, which reproduces Szczepocki's `-42.86%` minimum (`-42.45%` in our file) and `8.59` kurtosis (`8.55`).
+
+7. **Why did swarm carry-over and cooling every 50 iterations stabilize IF2 convergence?**  
+   Resetting parameter particles to their empirical mean between iterations throws away posterior shape and variance information, while cooling only once over all 200 passes leaves cumulative diffusion $\sqrt{T}\sigma_0 \approx 0.18$ too large at iteration 200. Carrying the full resampled swarm forward (Ionides et al., 2015) and cooling continuously by $0.5^{(m + t/T)/50}$ shrinks perturbations 16-fold by iteration 200 while using $\mathrm{logit}(\phi) \in (0, 1)$ avoids spurious negative persistence flips, cutting recovery RMSE by roughly an order of magnitude.
+
+8. **Why is your real 4-asset IF2 `logmeanexp` (`-9878.71`) higher than Table 2 (`-9972.73`)?**  
+   In a 30-dimensional latent volatility model, slightly different local optima or trade-offs across the 6 off-diagonal Cholesky processes $q_{ij,t}$ (while log-volatility persistences $\phi_i$ match Table 2 within `0.006-0.020`) can increase in-sample log-likelihood, and our dataset (`T = 1,258`) has tiny timestamp differences on BTC/ETH relative to the paper's raw Stooq download. Evaluating with independent fixed-parameter bootstrap particle filters (`ESSrmin = 1.0`) confirms the higher likelihood is genuine (`-9884.33 +/- 1.66` mean, `-9878.71 +/- 1.10` `logmeanexp`).

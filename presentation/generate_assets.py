@@ -215,10 +215,10 @@ def generate_equations() -> None:
         color="#002752",
     )
     render_equation(
-        r"$\theta_t^{n} \sim \mathcal{N}\!\left(\theta_{t-1}^{n},\, \sigma_m^2 \mathbf{I}\right),\qquad \sigma_m = \sigma_0\,\alpha^{(m-1)/M}$",
+        r"$\eta_t^{n} \sim \mathcal{N}\!\left(\eta_{t-1}^{n},\, \sigma_{m,t}^2 \mathbf{I}\right),\qquad \sigma_{m,t} = \sigma_0\,\alpha^{(m + t/T)/50}$",
         ASSETS_DIR / "eq_if2_cool.png",
-        fontsize=14.5,
-        color="#64748B",
+        fontsize=14.0,
+        color="#002752",
     )
     render_equation(
         r"$p(\theta, \mathbf{x}_{0:T}\mid\mathbf{y}_{1:T}) \propto p(\theta)\,p(\mathbf{x}_0\mid\theta)\prod_{t=1}^{T} f_t(\mathbf{x}_t\mid\mathbf{x}_{t-1};\theta)\,g_t(\mathbf{y}_t\mid\mathbf{x}_t;\theta)$",
@@ -365,6 +365,97 @@ def generate_slide10_clt_chart(out_path: Path) -> None:
     plt.close(fig)
 
 
+def generate_slide15_if2_chart(out_path: Path) -> None:
+    """Create 2-panel Calibri chart summarizing Real 4-Asset IF2 trajectory & 10-run recovery."""
+    import json
+    import pandas as pd
+
+    results_dir = ASSETS_DIR.parent.parent / "results"
+    ll_df = pd.read_csv(results_dir / "if2_real4_loglik_history.csv")
+    with open(results_dir / "if2_real4_summary.json", encoding="utf-8") as f:
+        summary = json.load(f)
+
+    plt.rcParams["font.family"] = "sans-serif"
+    plt.rcParams["font.sans-serif"] = ["Calibri", "DejaVu Sans"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.4, 3.35), dpi=300)
+    fig.patch.set_facecolor("white")
+
+    # Left panel: Real 4-Asset IF2 log-likelihood trajectory
+    iters = ll_df["iteration"].to_numpy()
+    lls = ll_df["log_likelihood"].to_numpy()
+    ax1.plot(iters, lls, color="#002752", linewidth=1.6, label="IF2 Pass log L", zorder=3)
+    ax1.axhline(
+        summary["log_mean_exp"],
+        color="#008BD2",
+        linestyle=":",
+        linewidth=1.5,
+        label=f"Fixed-PF ({summary['log_mean_exp']:.1f})",
+        zorder=4,
+    )
+    ax1.axhline(
+        summary["paper_log_lik"],
+        color="#D97706",
+        linestyle="--",
+        linewidth=1.5,
+        label=f"Table 2 ({summary['paper_log_lik']:.1f})",
+        zorder=2,
+    )
+    ax1.set_title("Real 4-Asset IF2 Trajectory", fontsize=10.2, fontweight="bold", color="#002752", pad=8)
+    ax1.set_xlabel("IF2 Iteration", fontsize=9.0, fontweight="bold", color="#1E293B")
+    ax1.set_ylabel("Log-Likelihood", fontsize=9.0, fontweight="bold", color="#1E293B")
+    ax1.set_xlim(0, 205)
+    ax1.set_ylim(-10080, -9825)
+    ax1.yaxis.grid(True, linestyle="--", linewidth=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.spines["left"].set_color("#94A3B8")
+    ax1.spines["bottom"].set_color("#94A3B8")
+    ax1.tick_params(labelsize=8.2, colors="#475569")
+    ax1.legend(loc="lower right", fontsize=7.6, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+
+    # Right panel: 4-Asset Simulated Recovery (10 runs) grouped Mean |ME| & Mean RMSE
+    groups = summary["recovery_groups"]
+    g_keys = ["log_vol_mu", "log_vol_phi", "log_vol_sigma", "cholesky"]
+    g_labels = ["Vol mu", "Vol phi", "Vol sig", "Chol q"]
+    mean_abs_me = [groups[k]["mean_abs_me"] for k in g_keys]
+    mean_rmse = [groups[k]["mean_rmse"] for k in g_keys]
+
+    x = np.arange(len(g_keys))
+    w = 0.35
+    b1 = ax2.bar(x - w / 2, mean_abs_me, width=w, color="#008BD2", label="Mean |ME|", zorder=3)
+    b2 = ax2.bar(x + w / 2, mean_rmse, width=w, color="#002752", label="Mean RMSE", zorder=3)
+    ax2.set_title("Simulated Recovery (10 Runs)", fontsize=10.2, fontweight="bold", color="#002752", pad=8)
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(g_labels, fontsize=8.4, fontweight="bold", color="#1E293B")
+    ax2.set_ylabel("Parameter Error", fontsize=9.0, fontweight="bold", color="#1E293B")
+    ax2.set_ylim(0, 0.335)
+    ax2.yaxis.grid(True, linestyle="--", linewidth=0.6, color="#CBD5E1", alpha=0.8, zorder=0)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    ax2.spines["left"].set_color("#94A3B8")
+    ax2.spines["bottom"].set_color("#94A3B8")
+    ax2.tick_params(axis="y", labelsize=8.2, colors="#475569")
+    for bars, col in ((b1, "#0069A1"), (b2, "#002752")):
+        for b in bars:
+            val = b.get_height()
+            ax2.text(
+                b.get_x() + b.get_width() / 2,
+                val + 0.007,
+                f"{val:.2f}",
+                ha="center",
+                va="bottom",
+                fontsize=7.4,
+                fontweight="bold",
+                color=col,
+            )
+    ax2.legend(loc="upper right", fontsize=7.6, frameon=True, facecolor="#F8FAFC", edgecolor="#CBD5E1")
+
+    fig.tight_layout(pad=0.85)
+    fig.savefig(out_path, dpi=300, facecolor="white")
+    plt.close(fig)
+
+
 def main() -> None:
     process_ensae_logo(ASSETS_DIR / "ensae_logo.png")
     process_cover_banner(ASSETS_DIR / "cover_banner.png")
@@ -372,6 +463,7 @@ def main() -> None:
     generate_equations()
     generate_slide5_stats_chart(ASSETS_DIR / "chart_slide5_stats.png")
     generate_slide10_clt_chart(ASSETS_DIR / "chart_slide10_clt.png")
+    generate_slide15_if2_chart(ASSETS_DIR / "chart_slide15_if2.png")
     print(f"Generated ENSAE logo, cover banner, icons, equations, and Calibri charts in: {ASSETS_DIR}")
 
 
