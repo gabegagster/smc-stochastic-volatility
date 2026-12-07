@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Data & Base ChMSV Model Setup Runner (`run_pipeline.py`) - Role 1 (Gabriel)
+Data & Base ChMSV Model Setup Runner (`run_pipeline.py`)
 
-Executes Role 1 deliverables based on Szczepocki (2023):
+Executes the data and base-model setup pipeline based on Szczepocki (2023):
 1. Cleans and loads the real 4-asset dataset (SPX, Gold, Bitcoin, Ethereum,
    4 June 2018 – 4 June 2023, T = 1258 daily percentage log-returns) and
    verifies Table 1 descriptive statistics.
@@ -11,7 +11,7 @@ Executes Role 1 deliverables based on Szczepocki (2023):
    - Full 4-asset version (SPX, Gold, BTC, ETH, p = 4, 10 states, 30 parameters, T = 1258)
 3. Verifies the `ChMSV` (`ChMSV4Asset`, `ChMSV2Asset`) StateSpaceModel classes in
    `particles` and the state-to-volatility/correlation transformations (Equations 4–7).
-4. Saves Role 1 data overview figures to `plots/`.
+4. Saves data overview figures to `plots/`.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def main() -> None:
     t0 = time.perf_counter()
 
     print("=" * 78)
-    print("SMC ChMSV PROJECT - ROLE 1: DATA & BASE ChMSV MODEL SETUP (Szczepocki, 2023)")
+    print("SMC ChMSV PROJECT - DATA & BASE ChMSV MODEL SETUP (Szczepocki, 2023)")
     print("=" * 78)
 
     # 1. Real 4-Asset & 2-Asset Datasets (June 4, 2018 – June 4, 2023)
@@ -54,11 +54,11 @@ def main() -> None:
     real4 = load_real_dataset(p=4)
     real2 = load_real_dataset(p=2)
     print(
-        f"\n[M1] Real 4-Asset Dataset : {REAL_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
+        f"\n[Data] Real 4-Asset Dataset : {REAL_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
         f"(shape: {real4['y_obs'].shape}, {real_df['Date'].iloc[0]} to {real_df['Date'].iloc[-1]})"
     )
     print(
-        f"[M1] Real 2-Asset Subset  : {REAL_2ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
+        f"[Data] Real 2-Asset Subset  : {REAL_2ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
         f"(shape: {real2['y_obs'].shape})"
     )
     print("\nTable 1 Descriptive Statistics (100 * daily log-returns, T = 1258):")
@@ -71,15 +71,15 @@ def main() -> None:
     sim4 = load_simulated_chmsv_dataset(p=4)
 
     print(
-        f"\n[M1] Simulated 2-Asset Dataset : {SIM_2ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
+        f"\n[Sim] Simulated 2-Asset Dataset : {SIM_2ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
         f"(T={sim2['T']}, p={sim2['p']}, d_x={sim2['dx']} states, {3 * sim2['dx']} parameters)"
     )
     print(
-        f"[M1] Simulated 4-Asset Dataset : {SIM_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
+        f"[Sim] Simulated 4-Asset Dataset : {SIM_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)} "
         f"(T={sim4['T']}, p={sim4['p']}, d_x={sim4['dx']} states, {3 * sim4['dx']} parameters)"
     )
 
-    # 3. Verify Base ChMSV StateSpaceModel & State-to-Correlation Helpers (M1 & M2)
+    # 3. Verify Base ChMSV StateSpaceModel & State-to-Correlation Helpers
     for label, model, data_arr in [
         ("ChMSV2Asset (p=2, 3 states, 9 params)", ChMSV2Asset(), sim2["y_obs"]),
         ("ChMSV4Asset (p=4, 10 states, 30 params)", ChMSV4Asset(), sim4["y_obs"]),
@@ -90,26 +90,26 @@ def main() -> None:
         log_weights = fk.logG(0, x0, x1)
         transformed = model.transform_states(x1)
         print(
-            f"[M1/M2] Verified {label}: "
+            f"[Check] Verified {label}: "
             f"X_t shape={x1.shape}, logG shape={log_weights.shape}, "
             f"stdev shape={transformed['stdev'].shape}, "
             f"corr_pairs shape={transformed['corr_pairs'].shape}"
         )
 
-    # 4. Generate Role 1 Data Overview Plots
+    # 4. Generate Data Overview Plots
     fig1 = plot_figure1_real_data(real4)
     plt.close(fig1)
     fig_sim = plot_simulated_datasets_overview(sim4, sim2)
     plt.close(fig_sim)
     print(
-        "\n[M1/M2] Saved data overview plots:\n"
+        "\n[Plots] Saved data overview plots:\n"
         "  * plots/fig1_real_4assets_prices_and_returns.png\n"
         "  * plots/simulated_chmsv_datasets_overview.png"
     )
 
     elapsed = time.perf_counter() - t0
     print("=" * 78)
-    print(f"Role 1 (Data & Base ChMSV Model Setup) completed cleanly in {elapsed:.2f}s.")
+    print(f"Data & Base ChMSV Model Setup completed cleanly in {elapsed:.2f}s.")
     print("=" * 78)
 
 

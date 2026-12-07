@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the ENSAE Paris 16:9 presentation (reference typography, compiled math, muted upcoming placeholders)."""
+"""Build the ENSAE Paris 16:9 presentation (15 plot-first main slides + 3 appendix slides)."""
 
 from __future__ import annotations
 
@@ -52,9 +52,7 @@ TEXT_DARK = RGBColor(0x1E, 0x29, 0x3B)
 TEXT_MUTED = RGBColor(0x64, 0x74, 0x8B)
 CARD_BG = RGBColor(0xF4, 0xF7, 0xFB)
 CARD_BG_ALT = RGBColor(0xEB, 0xF1, 0xF7)
-CARD_BG_TBD = RGBColor(0xF8, 0xFA, 0xFC)
 CARD_BORDER = RGBColor(0xC8, 0xD4, 0xE3)
-BORDER_TBD = RGBColor(0xB8, 0xC5, 0xD4)
 ROW_ALT = RGBColor(0xEB, 0xF0, 0xF6)
 DIVIDER = RGBColor(0x7B, 0x92, 0xAA)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
@@ -385,15 +383,8 @@ def add_titled_bullet_card(
     space_after: float = 10.0,
     title_space_after: float = 10.0,
     line_spacing: float = 1.18,
-    muted: bool = False,
 ) -> None:
-    bg = CARD_BG_TBD if muted else CARD_BG
-    bd = BORDER_TBD if muted else CARD_BORDER
-    t_col = SLATE_MUTED if muted else NAVY
-    b_col = TEXT_MUTED if muted else TEXT_DARK
-    bu_hex = "7A8EA3" if muted else "002752"
-
-    add_rounded_card(slide, left, top, width, height, fill_rgb=bg, border_rgb=bd, dashed=muted)
+    add_rounded_card(slide, left, top, width, height, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
 
     inner_x = left + CARD_PAD_X
     inner_w = width - 2 * CARD_PAD_X
@@ -409,20 +400,20 @@ def add_titled_bullet_card(
     p_title = tf.paragraphs[0]
     p_title.space_after = Pt(title_space_after)
     p_title.line_spacing = 1.15
-    _add_rich_runs(p_title, title, font_size=title_size, bold=True, color=t_col)
+    _add_rich_runs(p_title, title, font_size=title_size, bold=True, color=NAVY)
 
     for idx, item in enumerate(items):
         p = tf.add_paragraph()
         p.space_after = Pt(space_after if idx < len(items) - 1 else 0.0)
         p.line_spacing = line_spacing
-        _enable_bullet_xml(p, char="•", color_hex=bu_hex)
+        _enable_bullet_xml(p, char="•", color_hex="002752")
 
         if isinstance(item, tuple):
             lead, body = item
-            _add_rich_runs(p, lead + " ", font_size=font_size, bold=True, color=t_col)
-            _add_rich_runs(p, body, font_size=font_size, bold=False, color=b_col)
+            _add_rich_runs(p, lead + " ", font_size=font_size, bold=True, color=NAVY)
+            _add_rich_runs(p, body, font_size=font_size, bold=False, color=TEXT_DARK)
         else:
-            _add_rich_runs(p, item, font_size=font_size, bold=False, color=b_col)
+            _add_rich_runs(p, item, font_size=font_size, bold=False, color=TEXT_DARK)
 
 
 def add_styled_table(
@@ -438,7 +429,6 @@ def add_styled_table(
     col_aligns: Optional[Sequence[PP_ALIGN]] = None,
     bold_first_col: bool = True,
     bold_last_row: bool = False,
-    muted: bool = False,
 ):
     n_rows = 1 + len(rows)
     n_cols = len(headers)
@@ -461,9 +451,9 @@ def add_styled_table(
     for i in range(1, n_rows):
         table.rows[i].height = Inches(row_height)
 
-    hdr_fill = SLATE_MUTED if muted else NAVY
-    fc_color = TEXT_MUTED if muted else NAVY
-    body_color = TEXT_MUTED if muted else TEXT_DARK
+    hdr_fill = NAVY
+    fc_color = NAVY
+    body_color = TEXT_DARK
 
     for j, htxt in enumerate(headers):
         cell = table.cell(0, j)
@@ -522,19 +512,16 @@ def add_pipeline_box(
     title: str,
     subtitle: str,
     dark: bool = False,
-    muted: bool = False,
 ) -> None:
     if dark:
-        fill_c = SLATE_MUTED if muted else NAVY
-        add_rounded_card(slide, left, top, width, height, fill_rgb=fill_c, border_rgb=fill_c, adj=0.08)
+        add_rounded_card(slide, left, top, width, height, fill_rgb=NAVY, border_rgb=NAVY, adj=0.08)
         t_color, s_color = WHITE, SOFT_WHITE
     else:
-        border = BORDER_TBD if muted else NAVY
         add_rounded_card(
-            slide, left, top, width, height, fill_rgb=WHITE, border_rgb=border, border_pt=1.0, adj=0.08, dashed=muted
+            slide, left, top, width, height, fill_rgb=WHITE, border_rgb=NAVY, border_pt=1.0, adj=0.08
         )
-        t_color = SLATE_MUTED if muted else NAVY
-        s_color = TEXT_MUTED if muted else TEXT_DARK
+        t_color = NAVY
+        s_color = TEXT_DARK
 
     tb = slide.shapes.add_textbox(
         Inches(left + PILL_PAD_X),
@@ -559,50 +546,6 @@ def add_pipeline_box(
     p2.alignment = PP_ALIGN.CENTER if dark else PP_ALIGN.LEFT
     p2.line_spacing = 1.15
     _add_rich_runs(p2, subtitle, font_size=s_fs, color=s_color)
-
-
-def add_muted_plot_frame(
-    slide,
-    left: float,
-    top: float,
-    width: float,
-    height: float,
-    title: str,
-    details: str,
-) -> None:
-    """Clean, understated muted figure frame without explicit '[INSERT PLOT]' clutter."""
-    add_rounded_card(
-        slide,
-        left=left,
-        top=top,
-        width=width,
-        height=height,
-        fill_rgb=CARD_BG_TBD,
-        border_rgb=BORDER_TBD,
-        border_pt=1.2,
-        adj=0.03,
-        dashed=True,
-    )
-    tb = slide.shapes.add_textbox(
-        Inches(left + 0.42),
-        Inches(top + 0.30),
-        Inches(width - 0.84),
-        Inches(height - 0.60),
-    )
-    tf = tb.text_frame
-    tf.word_wrap = True
-    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
-
-    p1 = tf.paragraphs[0]
-    p1.alignment = PP_ALIGN.CENTER
-    p1.space_after = Pt(8.0)
-    _add_rich_runs(p1, title, font_size=15.0, bold=True, color=SLATE_MUTED)
-
-    p2 = tf.add_paragraph()
-    p2.alignment = PP_ALIGN.CENTER
-    p2.line_spacing = 1.22
-    _add_rich_runs(p2, details, font_size=12.2, italic=False, color=TEXT_MUTED)
 
 
 # ---------------------------------------------------------------------------
@@ -673,393 +616,6 @@ def build_slide_01_title(prs: Presentation) -> None:
     add_textbox(slide, left=SLIDE_MARGIN_X, top=6.96, width=2.00, height=0.28, text=PRES_DATE, font_size=11.0, color=NAVY)
     add_textbox(
         slide, left=11.53, top=6.96, width=1.00, height=0.28, text="1", font_size=11.0, color=NAVY, align=PP_ALIGN.RIGHT
-    )
-
-
-def build_slide_02_agenda(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(slide, "Agenda", None, 2)
-
-    sections = [
-        ("Use Case, Motivation & Empirical Data", "01", False),
-        ("Phase I: ChMSV State-Space Model & Synthetic Benchmarks", "02", False),
-        ("Phase II: Bootstrap Particle Filter & Safe-Haven Results", "03", False),
-        ("Phase III: Iterated Filtering (IF2)", "04", False),
-        ("Phase IV: Bayesian Estimation (PMMH)", "05", False),
-        ("Evaluation & Conclusion", "06", False),
-    ]
-    start_y = 1.62
-    step_y = 0.86
-    for i, (label, num, is_muted) in enumerate(sections):
-        y = start_y + i * step_y
-        col = SLATE_MUTED if is_muted else NAVY
-        bu_hex = "7A8EA3" if is_muted else "002752"
-
-        add_textbox(
-            slide,
-            left=1.10,
-            top=y,
-            width=0.38,
-            height=0.44,
-            text="•",
-            font_size=22.0,
-            bold=True,
-            color=col,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
-        add_textbox(
-            slide,
-            left=1.48,
-            top=y,
-            width=8.47,
-            height=0.44,
-            text=label,
-            font_size=21.0,
-            color=col,
-            valign=MSO_ANCHOR.MIDDLE,
-        )
-
-        add_textbox(
-            slide,
-            left=10.05,
-            top=y,
-            width=0.75,
-            height=0.44,
-            text=num,
-            font_size=21.0,
-            bold=True,
-            color=col,
-            align=PP_ALIGN.RIGHT,
-        )
-        if i < len(sections) - 1:
-            add_hline(slide, left=1.40, top=y + 0.58, width=9.40, color=DIVIDER, weight_pt=0.85)
-
-
-def build_slide_03_use_case(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Use Case & Motivation",
-        "Dynamic Volatility and Safe-Haven Assessment Across Four Asset Classes",
-        3,
-    )
-
-    bullets = [
-        (
-            "Beyond Static Correlation:",
-            "Full-sample Pearson correlations hide crisis regimes when asset co-movements jump simultaneously.",
-        ),
-        (
-            "Safe Haven vs. Hedge (Baur & Lucey, 2009):",
-            "A strong safe haven stays negatively correlated with stocks during turmoil; a weak safe haven is uncorrelated.",
-        ),
-        (
-            "Guaranteed Covariance Validity:",
-            "ChMSV factors the covariance matrix via LDL^{T} Cholesky decomposition so Σ_{t} stays positive definite.",
-        ),
-        (
-            "Joint 4D Scope in particles:",
-            "Models S&P 500, Gold, Bitcoin, and Ethereum together (2018–2023) to uncover cross-asset dynamics.",
-        ),
-    ]
-    add_bullets(slide, left=SLIDE_MARGIN_X, top=1.56, width=6.20, height=5.00, items=bullets, font_size=BODY_PRIMARY, space_after=18.0, line_spacing=1.20, valign=MSO_ANCHOR.MIDDLE)
-
-    cx, cy, cw, ch = 7.30, CONTENT_TOP, 5.23, 5.04
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
-    ix = cx + CARD_PAD_X
-    iw = cw - 2 * CARD_PAD_X
-    add_textbox(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP,
-        width=iw,
-        height=CARD_TITLE_H,
-        text="Four-Asset Empirical Universe (2018–2023)",
-        font_size=14.5,
-        bold=True,
-        color=NAVY,
-        align=PP_ALIGN.CENTER,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-
-    boxes = [
-        ("S&P 500 Index (SPX)", "1,258 returns  |  Equity benchmark (Kurtosis 16.22)"),
-        ("Spot Gold (XAU/USD)", "1,258 returns  |  Traditional candidate (St. Dev. 0.93)"),
-        ("Bitcoin & Ethereum (BTC/ETH)", "1,258 returns each  |  High-volatility crypto assets"),
-    ]
-    box_y = cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP
-    for bt, bs in boxes:
-        add_pipeline_box(slide, left=ix, top=box_y, width=inner_w if False else iw, height=0.78, title=bt, subtitle=bs, dark=False)
-        box_y += 0.90
-
-    add_textbox(
-        slide,
-        left=inner_x if False else ix,
-        top=box_y - 0.08,
-        width=iw,
-        height=0.34,
-        text="↓",
-        font_size=18.0,
-        bold=True,
-        color=NAVY,
-        align=PP_ALIGN.CENTER,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-    add_pipeline_box(
-        slide,
-        left=ix,
-        top=box_y + 0.30,
-        width=iw,
-        height=(cy + ch - CARD_PAD_BOTTOM) - (box_y + 0.30),
-        title="ChMSV State-Space Model (p = 4)",
-        subtitle="T = 1,258 daily returns  |  10 latent states  |  30 parameters",
-        dark=True,
-    )
-
-
-def build_slide_04_architecture(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Project Scope & Architecture",
-        "Four Modular Phases in particles: Empirical Filtering & Parameter Inference",
-        4,
-    )
-
-    cards = [
-        (
-            "Phase I:\nData & ChMSV Model",
-            [
-                "Align Stooq closes (2018–2023, T = 1,258) & Table 1 stats",
-                "Build vectorized ChMSV models (p = 2, p = 4) in particles",
-                "Generate synthetic ground-truth benchmarks",
-            ],
-            ASSETS_DIR / "icon_data.png",
-            False,
-        ),
-        (
-            "Phase II:\nBootstrap Filtering",
-            [
-                "Run Bootstrap SMC with adaptive & step resampling",
-                "Verify CLT scaling & Table 2 log-likelihood",
-                "Extract Figs. 2–4 volatilities & correlations",
-            ],
-            ASSETS_DIR / "icon_filter.png",
-            False,
-        ),
-        (
-            "Phase III:\nIterated Filtering (IF2)",
-            [
-                "Carry parameter swarm with /50 cooling (α = 0.5)",
-                "Run 10-simulation recovery checks (Table 3)",
-                "Fit real 4-asset MLE (log L = -9878.71 vs. -9972.73)",
-            ],
-            ASSETS_DIR / "icon_model.png",
-            False,
-        ),
-        (
-            "Phase IV:\nBayesian PMMH",
-            [
-                "Specify StructDist priors (Beta(2, 1.5) via LogitD)",
-                "Run 6-chain PMMH in 9D (29.8% acc) & 30D (7.1% acc)",
-                "Compare Bayesian posteriors & noise vs. IF2 MLE",
-            ],
-            ASSETS_DIR / "icon_estimate.png",
-            False,
-        ),
-    ]
-
-    w = 2.71
-    gap = (USABLE_W - 4 * w) / 3.0
-    for i, (ctitle, citems, icon_path, is_muted) in enumerate(cards):
-        x = SLIDE_MARGIN_X + i * (w + gap)
-        y, h = CONTENT_TOP, 5.04
-        add_rounded_card(
-            slide,
-            left=x,
-            top=y,
-            width=w,
-            height=h,
-            fill_rgb=CARD_BG_TBD if is_muted else CARD_BG,
-            border_rgb=BORDER_TBD if is_muted else CARD_BORDER,
-            dashed=is_muted,
-        )
-
-        ix = x + CARD_PAD_X
-        iw = w - 2 * CARD_PAD_X
-        add_textbox(
-            slide,
-            left=ix,
-            top=y + CARD_PAD_TOP,
-            width=iw,
-            height=0.62,
-            text=ctitle,
-            font_size=TITLE_DENSE,
-            bold=True,
-            color=SLATE_MUTED if is_muted else NAVY,
-        )
-        add_bullets(
-            slide,
-            left=ix,
-            top=y + CARD_PAD_TOP + 0.72,
-            width=iw,
-            height=2.66,
-            items=citems,
-            font_size=BODY_DENSE,
-            space_after=11.0,
-            valign=MSO_ANCHOR.MIDDLE,
-            lead_color=SLATE_MUTED if is_muted else NAVY,
-            body_color=TEXT_MUTED if is_muted else TEXT_DARK,
-            bullet_hex="7A8EA3" if is_muted else "002752",
-        )
-        add_picture_fit(slide, icon_path, left=x + (w - 1.22) / 2.0, top=y + h - CARD_PAD_BOTTOM - 1.22, max_w=1.22, max_h=1.22)
-
-
-def build_slide_05_datasets_profiling(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Input Datasets & Profiling",
-        "Stooq Alignment, Summary Statistics, and Close-Time Verification",
-        5,
-    )
-
-    t1_headers = ["Asset", "Mean", "St.Dev.", "Skew.", "Kurt.", "Min", "Max"]
-    t1_rows = [
-        ["SPX", "0.035", "1.374", "-0.770", "16.221", "-12.765", "8.968"],
-        ["Gold", "0.033", "0.926", "-0.413", "6.528", "-5.868", "4.605"],
-        ["Bitcoin", "0.102", "4.302", "-0.262", "8.485", "-32.360", "23.230"],
-        ["Ethereum", "0.092", "5.693", "-0.445", "8.553", "-42.446", "31.151"],
-    ]
-    add_styled_table(
-        slide,
-        left=SLIDE_MARGIN_X,
-        top=CONTENT_TOP,
-        col_widths=[1.05, 0.72, 0.80, 0.78, 0.80, 0.85, 0.85],
-        headers=t1_headers,
-        rows=t1_rows,
-        font_size=10.3,
-        row_height=0.36,
-        header_height=0.36,
-    )
-
-    add_textbox(
-        slide,
-        left=SLIDE_MARGIN_X,
-        top=3.52,
-        width=5.85,
-        height=0.34,
-        text="Paper (Table 1) vs. Replicated Dataset",
-        font_size=14.0,
-        bold=True,
-        color=NAVY,
-    )
-    cmp_headers = ["Asset", "Paper vs. Repo", "Alignment Note"]
-    cmp_rows = [
-        ["SPX", "Exact Match", "Fixed 16:00 EST closing bell across all metrics"],
-        ["Gold", "Spot xauusd", "Mean 0.033 & St.Dev. 0.926 (not GC=F futures)"],
-        ["Bitcoin", "4.305 vs. 4.302", "Early Stooq reciprocal FX rounding (~0.005%)"],
-        ["Ethereum", "-42.86 vs. -42.45", "Warsaw midnight (00:00 CET) aligns COVID crash"],
-    ]
-    add_styled_table(
-        slide,
-        left=SLIDE_MARGIN_X,
-        top=3.92,
-        col_widths=[0.95, 1.55, 3.35],
-        headers=cmp_headers,
-        rows=cmp_rows,
-        font_size=10.0,
-        row_height=0.56,
-        header_height=0.36,
-        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
-    )
-
-    add_picture_fit(slide, ASSETS_DIR / "chart_slide5_stats.png", left=6.88, top=1.48, max_w=5.65, max_h=2.48)
-
-    add_titled_bullet_card(
-        slide,
-        left=6.88,
-        top=4.12,
-        width=5.65,
-        height=2.46,
-        title="Key Data Alignment Findings",
-        items=[
-            (
-                "ETH Timestamp Discovery:",
-                "00:00 UTC feeds distort Mar 2020 to -55.07%; Warsaw midnight matches Table 1 (-42.45%, kurtosis 8.55).",
-            ),
-            (
-                "Common Trading Calendar:",
-                "Retains 1,259 aligned trading days across all 4 Stooq feeds (T = 1,258 returns).",
-            ),
-            (
-                "Dual Datasets:",
-                "Prepares 4-asset and 2-asset empirical series alongside synthetic ground-truth benchmarks.",
-            ),
-        ],
-        title_size=TITLE_DENSE,
-        font_size=BODY_DENSE,
-        space_after=8.0,
-    )
-
-
-def build_slide_06_fig1_reproduction(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Empirical Data: Prices & Log-Returns (Fig. 1)",
-        "Daily Closing Prices and Percentage Log-Returns (4 June 2018 – 4 June 2023)",
-        6,
-    )
-
-    add_picture_fit(
-        slide,
-        ASSETS_DIR / "pres_fig1.png",
-        left=SLIDE_MARGIN_X,
-        top=1.50,
-        max_w=6.05,
-        max_h=5.08,
-    )
-
-    add_titled_bullet_card(
-        slide,
-        left=7.10,
-        top=CONTENT_TOP,
-        width=5.43,
-        height=3.74,
-        title="Key Return Characteristics (T = 1,258)",
-        items=[
-            (
-                "S&P 500 Tail Shock:",
-                "Low typical spread (1.374%), but highest kurtosis (16.221) from March 2020 (-12.77%).",
-            ),
-            (
-                "Gold Stability:",
-                "Lowest daily volatility (0.926%), lowest kurtosis (6.528), and tightest range.",
-            ),
-            (
-                "Crypto Volatility:",
-                "Bitcoin (4.302%) and Ethereum (5.693%) show persistent bursts (-42.45% / +31.15%).",
-            ),
-            (
-                "Common Calendar:",
-                "1,259 aligned Stooq closing prices yield 1,258 daily log-returns × 100.",
-            ),
-        ],
-        title_size=TITLE_PRIMARY,
-        font_size=BODY_PRIMARY,
-        space_after=12.0,
-    )
-
-    add_pipeline_box(
-        slide,
-        left=7.10,
-        top=5.44,
-        width=5.43,
-        height=1.10,
-        title="Cleaned Empirical Datasets Ready for Filtering",
-        subtitle="4-Asset Empirical Series (T = 1,258 × 4)  |  2-Asset Subset (SPX & Gold)",
-        dark=True,
     )
 
 
@@ -1165,259 +721,6 @@ def build_slide_07_chmsv_model(prs: Presentation, page_num: Union[int, str] = 7)
         title="4. State-to-Finance Transforms",
         subtitle="Reconstruct covariance matrix → volatilities & correlations",
         dark=True,
-    )
-
-
-def build_slide_08_simulated_benchmarks(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Simulated Ground-Truth Benchmarks",
-        "Controlled Synthetic Testbeds Using Szczepocki (2023) Table 2 Parameters",
-        8,
-    )
-
-    cx, cy, cw, ch = SLIDE_MARGIN_X, CONTENT_TOP, 4.45, 5.04
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
-    ix = cx + CARD_PAD_X
-    iw = cw - 2 * CARD_PAD_X
-    add_textbox(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP,
-        width=iw,
-        height=CARD_TITLE_H,
-        text="Synthetic Testbed Configurations",
-        font_size=14.5,
-        bold=True,
-        color=NAVY,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-
-    sim_headers = ["Config", "2-Asset (p=2)", "4-Asset (p=4)"]
-    sim_rows = [
-        ["Assets", "SPX, Gold", "SPX, Gold, BTC, ETH"],
-        ["States (d_{x})", "3 (h_{1}, h_{2}, q_{21})", "10 (4 h_{i}, 6 q_{ij})"],
-        ["Parameters", "9 (Table 2 sub)", "30 (Table 2 full)"],
-        ["Length (T)", "500", "1,258"],
-        ["Seed / Init", "42 / Dirac(μ)", "42 / Dirac(μ)"],
-    ]
-    tbl_y = cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP
-    add_styled_table(
-        slide,
-        left=ix,
-        top=tbl_y,
-        col_widths=[1.12, 1.32, 1.53],
-        headers=sim_headers,
-        rows=sim_rows,
-        font_size=10.2,
-        row_height=0.38,
-        header_height=0.36,
-        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
-    )
-
-    add_bullets(
-        slide,
-        left=ix,
-        top=4.68,
-        width=iw,
-        height=1.70,
-        items=[
-            (
-                "Exact Ground Truth:",
-                "Retains exact latent states, volatilities, and correlations to score filtering RMSE.",
-            ),
-            (
-                "Fast Prototyping:",
-                "2-asset subset (T = 500) accelerates debugging before full 10D runs.",
-            ),
-        ],
-        font_size=BODY_DENSE,
-        space_after=9.0,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-
-    add_picture_fit(
-        slide,
-        PLOTS_DIR / "simulated_chmsv_datasets_overview.png",
-        left=5.46,
-        top=CONTENT_TOP,
-        max_w=7.07,
-        max_h=4.32,
-    )
-    add_textbox(
-        slide,
-        left=5.46,
-        top=5.94,
-        width=7.07,
-        height=0.58,
-        text="Ground-truth simulated volatilities and dynamic correlations for 4-asset (top, T = 1,258) and 2-asset (bottom, T = 500) datasets.",
-        font_size=11.5,
-        italic=True,
-        color=TEXT_MUTED,
-        align=PP_ALIGN.CENTER,
-    )
-
-
-def build_slide_09_bpf_sim_tracking(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Bootstrap Particle Filter & Simulated Tracking",
-        "Feynman–Kac Implementation and Ground-Truth State Recovery",
-        9,
-    )
-
-    cx, cy, cw, ch = SLIDE_MARGIN_X, CONTENT_TOP, 4.35, 2.58
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
-    ix = cx + CARD_PAD_X
-    iw = cw - 2 * CARD_PAD_X
-    add_textbox(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP,
-        width=iw,
-        height=CARD_TITLE_H,
-        text="Feynman–Kac Setup in particles",
-        font_size=14.0,
-        bold=True,
-        color=NAVY,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-    add_bullets(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-        width=iw,
-        height=1.20,
-        items=[
-            ("Bootstrap SMC:", "N = 1,000 particles in particles.SMC (seed 42)."),
-            ("Resampling & Bands:", "Systematic resampling + 5th–95th percentiles."),
-        ],
-        font_size=BODY_DENSE,
-        space_after=7.0,
-    )
-    add_picture_fit(slide, ASSETS_DIR / "eq_bpf_ess.png", left=ix, top=cy + 1.88, max_w=iw, max_h=0.52)
-
-    trk_headers = ["Simulated Metric (T = 1,258)", "Value"]
-    trk_rows = [
-        ["SPX Volatility RMSE", "0.180"],
-        ["Gold Volatility RMSE", "0.379"],
-        ["SPX–Gold Correlation RMSE", "0.026"],
-        ["Simulated Log-Likelihood", "-9885.50"],
-        ["Mean Daily ESS", "401.3 / 1000"],
-    ]
-    add_styled_table(
-        slide,
-        left=SLIDE_MARGIN_X,
-        top=4.30,
-        col_widths=[3.00, 1.35],
-        headers=trk_headers,
-        rows=trk_rows,
-        font_size=10.4,
-        row_height=0.38,
-        header_height=0.36,
-    )
-
-    add_picture_fit(
-        slide,
-        ASSETS_DIR / "pres_sim_tracking.png",
-        left=5.36,
-        top=CONTENT_TOP,
-        max_w=7.17,
-        max_h=4.44,
-    )
-    add_textbox(
-        slide,
-        left=5.36,
-        top=6.04,
-        width=7.17,
-        height=0.52,
-        text="True hidden volatilities and correlations (dashed black) track inside 90% particle credibility bands; sharp shocks drop ESS below 500 and trigger resampling.",
-        font_size=11.2,
-        italic=True,
-        color=TEXT_MUTED,
-        align=PP_ALIGN.CENTER,
-    )
-
-
-def build_slide_10_sensitivity_table2(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Monte Carlo Sensitivity & Table 2 Verification",
-        "CLT Scaling Across N and Real 4-Asset Log-Likelihood Replication",
-        10,
-    )
-
-    add_picture_fit(slide, ASSETS_DIR / "chart_slide10_clt.png", left=SLIDE_MARGIN_X, top=1.48, max_w=5.65, max_h=2.72)
-
-    n_headers = ["Particles (N)", "Mean log L", "Std log L", "SE log L", "Mean ESS"]
-    n_rows = [
-        ["250", "-9904.59", "7.56", "2.39", "103.2"],
-        ["500", "-9889.84", "5.28", "1.67", "203.0"],
-        ["1000", "-9885.20", "3.66", "1.16", "402.6"],
-        ["2000", "-9880.92", "2.89", "0.91", "798.7"],
-    ]
-    add_styled_table(
-        slide,
-        left=SLIDE_MARGIN_X,
-        top=4.36,
-        col_widths=[1.25, 1.25, 1.05, 1.00, 1.10],
-        headers=n_headers,
-        rows=n_rows,
-        font_size=10.2,
-        row_height=0.41,
-        header_height=0.38,
-    )
-
-    add_textbox(
-        slide,
-        left=6.78,
-        top=1.50,
-        width=5.75,
-        height=0.34,
-        text="Real 4-Asset Log-Likelihood vs. Table 2 (N = 1,000)",
-        font_size=13.5,
-        bold=True,
-        color=NAVY,
-    )
-
-    t2_headers = ["Metric", "Adap. (γ=0.5)", "Std. (γ=1.0)", "Paper Table 2"]
-    t2_rows = [
-        ["Mean Log-Lik.", "-9979.09", "-9979.42", "-9972.73"],
-        ["logmeanexp (pomp)", "-9962.88", "-9975.17", "-9972.73*"],
-        ["Single-Run Std", "9.11", "4.16", "--"],
-        ["SE / Jackknife SE", "2.88 / 6.24", "1.32 / 1.12", "0.65 (12 runs)"],
-        ["Mean / Min ESS", "404.2 / 2.1", "476.3 / 1.8", "--"],
-    ]
-    add_styled_table(
-        slide,
-        left=6.78,
-        top=1.88,
-        col_widths=[1.75, 1.32, 1.32, 1.36],
-        headers=t2_headers,
-        rows=t2_rows,
-        font_size=9.8,
-        row_height=0.35,
-        header_height=0.35,
-    )
-
-    add_titled_bullet_card(
-        slide,
-        left=6.78,
-        top=4.18,
-        width=5.75,
-        height=2.22,
-        title="Key Diagnostic Takeaways",
-        items=[
-            ("CLT O(N^{-1/2}) Scaling:", "Empirical Std halves from N=250 to 1,000 (7.56 → 3.66); ESS stays ~40% of N."),
-            ("Std vs. SE:", "Paper's 0.65 is a multi-run jackknife SE (12 runs), matching our γ=1.0 SE (1.32 / 1.12)."),
-            ("Step Resampling (γ=1.0):", "Halves single-run Std (9.11 → 4.16) under 10D COVID crash shocks."),
-        ],
-        title_size=15.0,
-        font_size=13.2,
-        space_after=7.5,
     )
 
 
@@ -1672,7 +975,7 @@ def build_slide_14_if2_setup(prs: Presentation, page_num: Union[int, str] = 14) 
     ]
     y_curr = cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP
     for st_title, st_sub in steps:
-        add_pipeline_box(slide, left=ix, top=y_curr, width=iw, height=0.74, title=st_title, subtitle=st_sub, muted=False)
+        add_pipeline_box(slide, left=ix, top=y_curr, width=iw, height=0.74, title=st_title, subtitle=st_sub)
         add_textbox(
             slide,
             left=ix,
@@ -1697,185 +1000,6 @@ def build_slide_14_if2_setup(prs: Presentation, page_num: Union[int, str] = 14) 
         title="4. Converged MLE & Fixed-PF Evaluation",
         subtitle="10-run synthetic recovery  |  Real 4-asset MLE benchmark",
         dark=True,
-        muted=False,
-    )
-
-
-def build_slide_15_if2_results(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Iterated Filtering (IF2): Recovery & Real Fit",
-        "Synthetic Parameter Recovery (Table 3) and Empirical 4-Asset Fit (Table 2)",
-        15,
-    )
-
-    cx, cy, cw, ch = SLIDE_MARGIN_X, CONTENT_TOP, 5.55, 3.16
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
-    ix = cx + CARD_PAD_X
-    iw = cw - 2 * CARD_PAD_X
-    add_textbox(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP,
-        width=iw,
-        height=CARD_TITLE_H,
-        text="Table 3: Simulated Parameter Recovery (10 Runs)",
-        font_size=13.8,
-        bold=True,
-        color=NAVY,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-    t3_headers = ["Param Group", "ME Range", "Mean RMSE", "Paper ME"]
-    t3_rows = [
-        ["Log-Vol (μ_{i})", "-0.16 .. 0.16", "0.264", "-0.23 .. 0.17"],
-        ["Log-Vol (φ_{i})", "-0.16 .. 0.03", "0.130", "-0.02 .. 0.08"],
-        ["Log-Vol (σ_{ηi})", "-0.02 .. 0.10", "0.152", "-0.05 .. 0.10"],
-        ["Cholesky (μ, φ, σ)", "-0.31 .. 0.31", "0.200", "-0.19 .. 0.16"],
-    ]
-    add_styled_table(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-        col_widths=[1.58, 1.18, 0.95, 1.36],
-        headers=t3_headers,
-        rows=t3_rows,
-        font_size=10.2,
-        row_height=0.42,
-        header_height=0.38,
-        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.RIGHT],
-        muted=False,
-    )
-
-    add_titled_bullet_card(
-        slide,
-        left=SLIDE_MARGIN_X,
-        top=4.88,
-        width=5.55,
-        height=1.70,
-        title="Real 4-Asset IF2 Estimates vs. Table 2",
-        items=[
-            ("10-Run Fixed-PF Fit:", "Logmeanexp -9878.71 (±1.10); mean -9884.33 vs. Table 2 (-9972.73 ±0.65)."),
-            ("Parameter Concordance:", "Log-vol φ_{i} matches Table 2 within 0.006–0.020; final IF2 pass -9868.33."),
-        ],
-        title_size=TITLE_DENSE,
-        font_size=BODY_DENSE,
-        space_after=6.5,
-        title_space_after=6.0,
-        muted=False,
-    )
-
-    add_picture_fit(
-        slide,
-        ASSETS_DIR / "chart_slide15_if2.png",
-        left=6.58,
-        top=CONTENT_TOP,
-        max_w=5.95,
-        max_h=3.16,
-    )
-
-    add_titled_bullet_card(
-        slide,
-        left=6.58,
-        top=4.88,
-        width=5.95,
-        height=1.70,
-        title="Key Estimation Diagnostics",
-        items=[
-            ("Unbounded Mean Spread:", "As in Szczepocki (2023), unbounded μ_{i} shows largest RMSE (0.21–0.32)."),
-            ("Convergence Stability:", "Swarm carry-over, logit(φ), and /50 cooling cut recovery RMSE by ~10x."),
-        ],
-        title_size=TITLE_DENSE,
-        font_size=BODY_DENSE,
-        space_after=6.5,
-        title_space_after=6.0,
-        muted=False,
-    )
-
-
-def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(
-        slide,
-        "Bayesian Estimation: PMMH",
-        "Prior Specification, Multi-Chain Posteriors, and Dimensional Scaling",
-        16,
-    )
-
-    cx, cy, cw, ch = SLIDE_MARGIN_X, CONTENT_TOP, 5.45, 2.90
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
-    ix = cx + CARD_PAD_X
-    iw = cw - 2 * CARD_PAD_X
-    add_textbox(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP,
-        width=iw,
-        height=CARD_TITLE_H,
-        text="Bayesian Estimation Setup",
-        font_size=TITLE_DENSE,
-        bold=True,
-        color=NAVY,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-    add_bullets(
-        slide,
-        left=ix,
-        top=cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-        width=iw,
-        height=1.18,
-        items=[
-            ("StructDist Priors:", "Beta(2, 1.5) via LogitD (0 < φ < 1), Normal means, LogNormal σ."),
-            ("6-Chain PMMH:", "Dimension-scaled rw_cov in 9D (Nx=500) & 30D (Nx=1,000, γ=1)."),
-        ],
-        font_size=BODY_DENSE,
-        space_after=8.0,
-        lead_color=NAVY,
-        body_color=TEXT_DARK,
-        bullet_hex="002752",
-    )
-    add_picture_fit(slide, ASSETS_DIR / "eq_bayes_post.png", left=ix, top=cy + 2.02, max_w=iw, max_h=0.68)
-
-    cx2, cy2, cw2, ch2 = SLIDE_MARGIN_X, 4.60, 5.45, 1.98
-    add_rounded_card(slide, cx2, cy2, cw2, ch2, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
-    add_textbox(
-        slide,
-        left=cx2 + CARD_PAD_X,
-        top=cy2 + CARD_PAD_TOP,
-        width=cw2 - 2 * CARD_PAD_X,
-        height=CARD_TITLE_H,
-        text="Posterior Parameter Summary",
-        font_size=13.8,
-        bold=True,
-        color=NAVY,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-    p4_headers = ["Dataset", "Acc. Rate", "Key Metric", "Split R-hat"]
-    p4_rows = [
-        ["Sim. 2-Asset (p=2)", "29.8%", "5/9 in 95% CI", "1.00–1.47 (med 1.06)"],
-        ["Real 4-Asset (p=4)", "7.1%", "log L -9831.2", "3.55–25.6 (med 6.36)"],
-    ]
-    add_styled_table(
-        slide,
-        left=cx2 + CARD_PAD_X,
-        top=cy2 + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-        col_widths=[1.48, 0.85, 1.18, 1.46],
-        headers=p4_headers,
-        rows=p4_rows,
-        font_size=9.8,
-        row_height=0.36,
-        header_height=0.36,
-        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.CENTER, PP_ALIGN.CENTER, PP_ALIGN.CENTER],
-        muted=False,
-    )
-
-    add_picture_fit(
-        slide,
-        ASSETS_DIR / "chart_slide16_pmmh.png",
-        left=6.48,
-        top=CONTENT_TOP,
-        max_w=6.05,
-        max_h=5.04,
     )
 
 
@@ -1932,129 +1056,6 @@ def build_slide_17_head_to_head(prs: Presentation, page_num: Union[int, str] = 1
         _add_rich_runs(p_b, cbody, font_size=BODY_DENSE, color=TEXT_DARK)
 
 
-def build_slide_18_discussion(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(slide, "Evaluation", "Discussion, Limitations & Next Steps", 18)
-
-    items = [
-        (
-            "1. Interpretability of Cholesky Latent States",
-            "Raw AR(1) parameters (μ_{ij}, φ_{ij}, σ_{ij}) of q_{ij,t} mix variances and covariances; interpretable volatilities and correlations require reconstructing Σ_{t} = L_{t}V_{t}L_{t}^{T}.",
-            False,
-        ),
-        (
-            "2. Weight Degeneracy & Resampling in 10D",
-            "During extreme COVID shocks, adaptive resampling (γ = 0.5) drops ESS to ~2.1/1000 and increases log-likelihood Std (9.11); every-step resampling (γ = 1.0) halves variance (Std 4.16).",
-            False,
-        ),
-        (
-            "3. Model Specification Boundaries",
-            "Current ChMSV assumes symmetric Gaussian innovations without leverage effects (volatility rising faster after negative returns) or heavy-tailed Student-t errors.",
-            False,
-        ),
-        (
-            "4. Frequentist IF2 vs. Bayesian PMMH Trade-offs",
-            "In 9D both methods agree closely, whereas in 30D Bootstrap PF likelihood noise (Std ~ 6.9) stalls standard PMMH; scaling Bayesian ChMSV requires correlated PMMH or SMC^{2}.",
-            False,
-        ),
-    ]
-
-    y = 1.58
-    for title_txt, desc_txt, is_muted in items:
-        add_textbox(
-            slide,
-            left=SLIDE_MARGIN_X,
-            top=y,
-            width=USABLE_W,
-            height=0.36,
-            text=title_txt,
-            font_size=TITLE_PRIMARY,
-            bold=True,
-            color=SLATE_MUTED if is_muted else NAVY,
-        )
-        add_textbox(
-            slide,
-            left=1.18,
-            top=y + 0.38,
-            width=USABLE_W - 0.38,
-            height=0.72,
-            text=desc_txt,
-            font_size=13.8,
-            italic=is_muted,
-            color=TEXT_MUTED if is_muted else TEXT_DARK,
-        )
-        y += 1.28
-
-
-def build_slide_19_conclusion(prs: Presentation) -> None:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(slide, "Conclusion", None, 19)
-
-    cx, cy, cw, ch = SLIDE_MARGIN_X, 1.62, USABLE_W, 4.82
-    add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
-
-    pad_x, pad_top = 0.36, 0.28
-    ix = cx + pad_x
-    iw = cw - 2 * pad_x
-
-    # Render first 2 active bullets + 2 muted upcoming bullets in one coherent list
-    tb = slide.shapes.add_textbox(Inches(ix), Inches(cy + pad_top), Inches(iw), Inches(3.22))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
-
-    concl_items = [
-        (
-            "Phase I (Data & ChMSV Setup):",
-            "Aligned 1,258 Stooq trading days matching Table 1 and built vectorized 2D/4D ChMSV StateSpaceModel classes plus synthetic benchmarks.",
-            False,
-        ),
-        (
-            "Phase II (Bootstrap PF & Safe-Haven Findings):",
-            "Validated tracking RMSE (0.180 SPX vol, 0.026 corr), verified O(N^{-1/2}) CLT scaling, reproduced Table 2 log-likelihood (-9975.17), and confirmed no strong safe haven in Figs. 2–4.",
-            False,
-        ),
-        (
-            "Phase III (Iterated Filtering, IF2):",
-            "Validated 30-parameter recovery across 10 simulations (RMSE 0.13–0.26) and achieved -9878.71 log-likelihood on real 4-asset data.",
-            False,
-        ),
-        (
-            "Phase IV (Bayesian PMMH):",
-            "Validated 9D posterior inference (29.8% acc, med R-hat 1.06) and exposed 30D PF-noise mixing limits (-9831.2 exploratory fit vs. IF2 -9859.1).",
-            False,
-        ),
-    ]
-
-    for idx, (lead, body, is_muted) in enumerate(concl_items):
-        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.space_after = Pt(17.0 if idx < len(concl_items) - 1 else 0.0)
-        p.line_spacing = 1.15
-        _enable_bullet_xml(p, char="•", color_hex="7A8EA3" if is_muted else "002752")
-        l_col = SLATE_MUTED if is_muted else NAVY
-        b_col = TEXT_MUTED if is_muted else TEXT_DARK
-        _add_rich_runs(p, lead + " ", font_size=BODY_PRIMARY, bold=True, color=l_col)
-        _add_rich_runs(p, body, font_size=BODY_PRIMARY, bold=False, color=b_col)
-
-    add_hline(slide, left=ix, top=5.14, width=iw, color=CARD_BORDER, weight_pt=1.0)
-
-    tb2 = slide.shapes.add_textbox(Inches(ix), Inches(5.34), Inches(iw), Inches(0.88))
-    tf2 = tb2.text_frame
-    tf2.word_wrap = True
-    tf2.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf2.margin_left = tf2.margin_right = tf2.margin_top = tf2.margin_bottom = Inches(0.0)
-    p2 = tf2.paragraphs[0]
-    p2.line_spacing = 1.2
-    _add_rich_runs(p2, "Takeaway: ", font_size=BODY_PRIMARY, bold=True, color=NAVY)
-    _add_rich_runs(
-        p2,
-        "All four phases are implemented and verified in Python (particles), linking state-space filtering, IF2 maximum likelihood, and Bayesian PMMH comparison.",
-        font_size=BODY_PRIMARY,
-        color=TEXT_DARK,
-    )
-
-
 def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(slide, "Questions?", None, page_num)
@@ -2064,31 +1065,27 @@ def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) 
             "GH",
             "Gabriel\nHimmelein",
             "Data & Base ChMSV Model\nStooq Data Alignment\nStateSpaceModel Setup\nSynthetic Benchmarks",
-            False,
         ),
         (
             "MS",
             "Maria-Giulia\nSalvarani",
             "Bootstrap Particle Filter\nFeynman–Kac Tracking\nCLT & Likelihood Checks\nEmpirical Vols & Corrs",
-            False,
         ),
         (
             "TP",
             "Tomàs Planelles\nAlonso",
             "Iterated Filtering (IF2)\nSwarm Carry-Over & Cooling\n30D Parameter Recovery\nReal 4-Asset IF2 MLE",
-            False,
         ),
         (
             "MM",
             "Matteo\nMola",
             "Bayesian PMMH Estimation\nStructDist Priors in particles\nMulti-Chain R-hat Checks\nHead-to-Head vs. IF2",
-            False,
         ),
     ]
 
     w = 2.71
     gap = (USABLE_W - 4 * w) / 3.0
-    for i, (initials, name, desc, is_muted) in enumerate(members):
+    for i, (initials, name, desc) in enumerate(members):
         x = SLIDE_MARGIN_X + i * (w + gap)
         y, h = 1.58, 5.00
         add_rounded_card(
@@ -2097,9 +1094,8 @@ def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) 
             top=y,
             width=w,
             height=h,
-            fill_rgb=CARD_BG_TBD if is_muted else CARD_BG,
-            border_rgb=BORDER_TBD if is_muted else CARD_BORDER,
-            dashed=is_muted,
+            fill_rgb=CARD_BG,
+            border_rgb=CARD_BORDER,
         )
 
         circ = slide.shapes.add_shape(
@@ -2111,7 +1107,7 @@ def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) 
         )
         circ.shadow.inherit = False
         circ.fill.solid()
-        circ.fill.fore_color.rgb = SLATE_MUTED if is_muted else NAVY
+        circ.fill.fore_color.rgb = NAVY
         circ.line.fill.background()
         ctf = circ.text_frame
         ctf.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -2130,7 +1126,7 @@ def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) 
             text=name,
             font_size=TITLE_DENSE,
             bold=True,
-            color=SLATE_MUTED if is_muted else NAVY,
+            color=NAVY,
             align=PP_ALIGN.CENTER,
             valign=MSO_ANCHOR.MIDDLE,
         )
@@ -2143,7 +1139,7 @@ def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) 
             height=1.96,
             text=desc,
             font_size=BODY_DENSE,
-            color=TEXT_MUTED if is_muted else TEXT_DARK,
+            color=TEXT_DARK,
             align=PP_ALIGN.CENTER,
             valign=MSO_ANCHOR.MIDDLE,
             line_spacing=1.28,
@@ -2697,7 +1693,7 @@ def build_slide_a2_appendix_table2(prs: Presentation) -> None:
         col_widths=[1.85, 1.35, 1.35, 1.30],
         headers=["Metric", "Adap. (γ=0.5)", "Step (γ=1.0)", "Paper Table 2"],
         rows=[
-            ["Mean Log-Lik.", "-9975.09", "-9975.42", "-9972.73"],
+            ["Mean Log-Lik.", "-9979.09", "-9979.42", "-9972.73"],
             ["logmeanexp (pomp)", "-9962.88", "-9975.17", "-9972.73*"],
             ["Single-Run Std", "9.11", "4.16", "--"],
             ["SE / Jackknife SE", "2.88 / 6.24", "1.32 / 1.12", "0.65 (12 runs)"],

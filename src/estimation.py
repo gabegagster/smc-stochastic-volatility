@@ -680,7 +680,7 @@ def parameter_estimate_table(
 
 
 # ---------------------------------------------------------------------------
-# Role 4: Bayesian PMMH via `particles.mcmc.PMMH` & Head-to-Head Diagnostics
+# Bayesian PMMH via `particles.mcmc.PMMH` & Head-to-Head Diagnostics
 # ---------------------------------------------------------------------------
 def _map_unconstrained_to_chmsv(kwargs: Mapping[str, Any]) -> Dict[str, float]:
     """Convert unconstrained PMMH parameter dict into natural ChMSV parameters."""

@@ -19,3 +19,6 @@ env/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Local AI agent instructions (keep locally untracked)
+AGENTS.md

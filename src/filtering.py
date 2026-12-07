@@ -199,7 +199,7 @@ def run_bootstrap_filter(
 
 
 # ---------------------------------------------------------------------------
-# 2. Monte Carlo Variability Benchmark (Table 2 & Milestone 2)
+# 2. Monte Carlo Variability Benchmark (Table 2 Verification)
 # ---------------------------------------------------------------------------
 def run_10run_variability_benchmark(
     y_obs: np.ndarray,
@@ -498,7 +498,7 @@ def plot_figure4_candidate_correlations(
 
 
 # ---------------------------------------------------------------------------
-# 6. Simulation Tracking Benchmark (Milestone 2 Validation)
+# 6. Simulation Tracking Benchmark (Synthetic Validation)
 # ---------------------------------------------------------------------------
 def plot_simulation_tracking_benchmark(
     sim_data: Dict[str, Any],
@@ -640,9 +640,9 @@ def plot_simulation_tracking_benchmark(
 # Execution Pipeline
 # ---------------------------------------------------------------------------
 def main() -> None:
-    """Execute full Role 2 verification: synthetic test, real filtering, benchmarks, and plot generation."""
+    """Execute full Bootstrap PF verification: synthetic test, real filtering, benchmarks, and plot generation."""
     print("=" * 78)
-    print("SMC ChMSV Project - Role 2: Bootstrap PF & Dynamic Correlations")
+    print("SMC ChMSV Project - Bootstrap PF & Dynamic Correlations")
     print("=" * 78)
 
     # ---------------------------------------------------------
@@ -730,7 +730,7 @@ def main() -> None:
     plt.close(fig4)
 
     print("\n" + "=" * 78)
-    print("Role 2 Pipeline Complete! All benchmark metrics computed and plots saved to `plots/`.")
+    print("Filtering Pipeline Complete! All benchmark metrics computed and plots saved to `plots/`.")
     print("=" * 78)
 
 

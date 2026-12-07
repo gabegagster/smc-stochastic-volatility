@@ -14,9 +14,8 @@
 | :--- | :--- | :--- | :---: |
 | **Gabriel Himmelein** | Slides 1-4 | Title, Agenda, Motivation & Empirical Data (Fig. 1), ChMSV State-Space Model | **2 min 45 s** |
 | **Maria-Giulia Salvarani** | Slides 5-9 | Bootstrap PF & Tracking, CLT & Resampling, Empirical Volatilities & Correlations (Figs. 2-4) | **4 min 05 s** |
-| **Tomàs Planelles Alonso** | Slides 10-11 | Iterated Filtering (IF2): Setup, 30D Synthetic Recovery & Real 4-Asset Fit | **2 min 00 s** |
-| **Matteo Mola** | Slides 12-13 | Bayesian Estimation (PMMH): Setup, 9D Posteriors, 30D Noise Wall & IF2 vs. PMMH | **2 min 10 s** |
-| **Closing (Team)** | Slides 14-15 | Limitations, Key Takeaways & Questions | **1 min 15 s** |
+| **Tomàs Planelles Alonso** | Slides 10-11, 14 (Left) | Iterated Filtering (IF2): Setup, 30D Synthetic Recovery, Real 4-Asset Fit & Limitations | **2 min 30 s** |
+| **Matteo Mola** | Slides 12-13, 14 (Right), 15 | Bayesian Estimation (PMMH), IF2 vs. PMMH, Key Conclusions & Closing/Questions | **2 min 55 s** |
 | **Total** | **15 Main Slides** | *(Backup tables ready on Appendix Slides A1-A3)* | **12 min 15 s** |
 
 ---
@@ -86,16 +85,19 @@
 - Bottom-left plot: on real 4-asset data (`N = 2,000`, 10 runs), both IF2 MLE (`-9859.1`) and exploratory PMMH (`-9831.2`) substantially improve over Paper Table 2 (`-9961.0`).
 - Right cards: summarize the trade-off across accuracy, uncertainty/mixing, and runtime (`~1.8 min` for 30D IF2 vs. `~5.6 min` for 6-chain 30D PMMH).
 
-### Slide 14 - Limitations & Key Takeaways (`1:00`, Closing Speaker)
-- Walk through the 4 compact cards:
-  1. Cholesky latent parameters mix variances/covariances and require reconstructing `Sigma_t`.
-  2. 10D weight degeneracy during COVID crashes is mitigated by every-step resampling (`gamma = 1.0`).
-  3. Gaussian innovations omit leverage effects and Student-t heavy tails.
-  4. Scaling full Bayesian ChMSV to 30D requires variance-reduced estimators such as correlated PMMH or `SMC^2`.
-- Close on the bottom takeaway banner: complete end-to-end pipeline verified in `particles`.
+### Slide 14 - Limitations & Conclusion (`1:00`, Tomàs: Left / Matteo: Right)
+- **Left column - Model Boundaries & Future Extensions (`0:30`, Tomàs):**
+  1. **Latent Cholesky Interpretability:** Raw AR(1) Cholesky states mix variances and covariances; interpretable volatilities and correlations require reconstructing `Sigma_t`.
+  2. **Weight Degeneracy Under Extreme Crashes:** During COVID shocks, adaptive ESS drops to `~2.1/1000` (`Std 9.11`); every-step resampling (`gamma = 1.0`) halves variance (`Std 4.16`).
+  3. **Symmetric Gaussian Innovations:** Current ChMSV omits leverage effects and heavy-tailed Student-t shocks; correlated PMMH or `SMC^2` unlocks full 30D Bayes.
+- **Right column - Key Project Conclusions (`0:30`, Matteo):**
+  1. **Empirical Alignment:** 1,258 Stooq returns verified; Warsaw midnight ETH aligns the 2020 crash.
+  2. **Safe-Haven Verdict:** No asset is a strong safe haven; Gold is the most stable diversifier.
+  3. **Frequentist IF2 (30D):** Converges reliably in 30D, beating the paper baseline (`-9878.71` vs. `-9972.73`).
+  4. **Bayesian PMMH:** Delivers calibrated 9D posteriors (`R-hat 1.06`) and quantifies the 30D PF-noise barrier.
 
-### Slide 15 - Questions? (`0:15`, All)
-- Thank Prof. Chopin and open the floor for questions (Appendix Slides A1-A3 ready for detailed Table 1, Table 2, Table 3, and PMMH numbers).
+### Slide 15 - Questions? (`0:15`, Matteo / All)
+- Matteo thanks Prof. Chopin and opens the floor for questions with the whole team (Appendix Slides A1-A3 ready for detailed Table 1, Table 2, Table 3, and PMMH numbers).
 
 ---
 

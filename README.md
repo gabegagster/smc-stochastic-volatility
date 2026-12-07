@@ -21,11 +21,11 @@ This repository contains the codebase for our group project on **Multivariate St
 │       ├── simulated_2assets_chmsv.csv      <- Fast 2-asset simulated dataset (3 states, 9 params, T = 500)
 │       └── simulated_2assets_metadata.json  <- Ground-truth Table 2 parameters & metadata (p = 2)
 ├── notebooks/
-│   └── smc_stochastic_volatility.ipynb      <- Shared main Jupyter notebook (Role 1 setup + Role 2/3/4 sections)
+│   └── smc_stochastic_volatility.ipynb      <- Main end-to-end Jupyter notebook (data, filtering, IF2 & PMMH)
 ├── plots/
 │   ├── fig1_real_4assets_prices_and_returns.png <- Reproduction of Fig. 1 (Szczepocki, 2023)
 │   └── simulated_chmsv_datasets_overview.png    <- Ground-truth volatilities & correlations of simulated data
-├── results/                                 <- IF2 & Role 4 PMMH estimates, chains, recovery & comparison outputs
+├── results/                                 <- IF2 & PMMH estimates, chains, recovery & comparison outputs
 ├── tables/
 │   ├── table1_summary_statistics.tex        <- Standalone compilable LaTeX document with descriptive & comparison tables
 │   ├── table1_summary_statistics.pdf        <- Compiled PDF ready for preview / reports
@@ -36,10 +36,10 @@ This repository contains the codebase for our group project on **Multivariate St
 │   └── smc_chmsv_ensae_presentation.pptx    <- Final 16:9 viva presentation (PowerPoint)
 ├── src/
 │   ├── __init__.py                          <- Package exports for ChMSV models, helpers, estimation, and data loaders
-│   ├── base_model.py                        <- Role 1: Data & Base ChMSV Model Setup (Gabriel)
-│   ├── filtering.py                         <- Role 2: Bootstrap PF, CLT Scaling & Dynamic Correlations
-│   └── estimation.py                        <- Role 3 (IF2 MLE) & Role 4 (PMMH Bayesian inference & comparison)
-├── run_pipeline.py                          <- Role 1 setup & verification runner script
+│   ├── base_model.py                        <- Data pipeline & Base ChMSV StateSpaceModel setup
+│   ├── filtering.py                         <- Bootstrap PF, CLT scaling & dynamic correlations
+│   └── estimation.py                        <- Iterated Filtering (IF2) & Bayesian PMMH estimation
+├── run_pipeline.py                          <- Data & ChMSV model verification runner script
 ├── requirements.txt                         <- Python dependencies
 └── README.md                                <- Project overview, reproduction guide, and references
 ```

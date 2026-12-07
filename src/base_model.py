@@ -1,5 +1,5 @@
 """
-Role 1: Data & Base ChMSV Model Setup (Gabriel)
+Data & Base ChMSV Model Setup
 
 Implements the Cholesky Multivariate Stochastic Volatility (ChMSV) state-space model
 and data pipeline based on:
@@ -1079,7 +1079,7 @@ def load_simulated_chmsv_dataset(
 
 
 # ---------------------------------------------------------------------------
-# 6. Role 1 Data Visualization Helpers (Figure 1 Reproduction & Sandbox Preview)
+# 6. Data Visualization Helpers (Figure 1 Reproduction & Synthetic Overview)
 # ---------------------------------------------------------------------------
 def plot_figure1_real_data(
     real_data: Optional[Dict[str, Any]] = None,
@@ -1200,25 +1200,25 @@ def plot_simulated_datasets_overview(
 
 
 # ---------------------------------------------------------------------------
-# CLI Entry Point for Role 1 (Data & Base ChMSV Model Setup)
+# CLI Entry Point (Data & Base ChMSV Model Setup)
 # ---------------------------------------------------------------------------
 def main() -> None:
-    """Execute Role 1 (Data & Base ChMSV Model Setup): datasets, transformations, and overview plots."""
+    """Execute data preparation, base ChMSV model verification, and overview plots."""
     print("=" * 78)
-    print("SMC ChMSV Project - Role 1: Data & Base ChMSV Model Setup (Szczepocki, 2023)")
+    print("SMC ChMSV Project - Data & Base ChMSV Model Setup (Szczepocki, 2023)")
     print("=" * 78)
 
     # 1. Prepare and verify real 4-asset dataset (4 June 2018 – 4 June 2023, T = 1258)
     real_df = prepare_real_4assets_dataset()
     real_data = load_real_dataset(p=4)
     print(
-        f"\n[M1] Cleaned Real 4-Asset Dataset saved to: {REAL_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)}"
+        f"\n[Data] Cleaned Real 4-Asset Dataset saved to: {REAL_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)}"
     )
     print(
-        f"     Observations: T = {real_data['T']} trading days "
+        f"       Observations: T = {real_data['T']} trading days "
         f"({real_df['Date'].iloc[0]} to {real_df['Date'].iloc[-1]})"
     )
-    print("\n     Table 1 Summary Statistics Verification (100 * daily log-returns):")
+    print("\n       Table 1 Summary Statistics Verification (100 * daily log-returns):")
     stats_df = compute_table1_summary_stats(real_df)
     print(stats_df.to_string(index=False))
 
@@ -1229,11 +1229,11 @@ def main() -> None:
     sim4 = load_simulated_chmsv_dataset(p=4)
 
     print(
-        f"\n[M1] Fast 2-Asset Simulated Dataset saved to: {SIM_2ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)}"
+        f"\n[Sim] Fast 2-Asset Simulated Dataset saved to: {SIM_2ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)}"
         f" (T = {sim2['T']}, {sim2['dx']} states, {3 * sim2['dx']} parameters)"
     )
     print(
-        f"[M1] Full 4-Asset Simulated Dataset saved to: {SIM_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)}"
+        f"[Sim] Full 4-Asset Simulated Dataset saved to: {SIM_4ASSETS_CSV_PATH.relative_to(PROJECT_ROOT)}"
         f" (T = {sim4['T']}, {sim4['dx']} states, {3 * sim4['dx']} parameters)"
     )
 
@@ -1245,7 +1245,7 @@ def main() -> None:
     logG_sample = fk_4.logG(0, x0_sample, x1_sample)
     trans_sample = model_4.transform_states(x1_sample)
     print(
-        f"\n[M1/M2] Verified `ChMSV4Asset` in `particles`:"
+        f"\n[Check] Verified `ChMSV4Asset` in `particles`:"
         f" M0 shape={x0_sample.shape}, M1 shape={x1_sample.shape},"
         f" logG shape={logG_sample.shape}, stdev shape={trans_sample['stdev'].shape},"
         f" corr_pairs shape={trans_sample['corr_pairs'].shape}"
@@ -1257,7 +1257,7 @@ def main() -> None:
     fig_sim = plot_simulated_datasets_overview(sim4, sim2)
     plt.close(fig_sim)
     print(
-        "[M1/M2] Saved overview plots to `plots/fig1_real_4assets_prices_and_returns.png` "
+        "[Plots] Saved overview plots to `plots/fig1_real_4assets_prices_and_returns.png` "
         "and `plots/simulated_chmsv_datasets_overview.png`"
     )
     print("=" * 78)

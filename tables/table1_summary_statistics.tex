@@ -9,7 +9,7 @@
 
 \title{\textbf{ChMSV Model Data Tables: Descriptive Statistics and Benchmark Comparison}\\[0.5em]
 \large Replication and Setup for Szczepocki (2023)}
-\author{Role 1: Data \& Base ChMSV Model Setup}
+\author{SMC ChMSV Project Team (ENSAE Paris)}
 \date{October 2026}
 
 \begin{document}
@@ -107,14 +107,14 @@ Unlike traditional financial assets, cryptocurrencies trade 24 hours a day, 7 da
 \subsection{Methodological Implications for the ChMSV Project}
 These subtle variations in the third decimal place have no material effect on model estimation or course evaluation:
 \begin{enumerate}
-    \item \textbf{Simulated Benchmark Priority}: In Milestones~1 and 2, the primary objective is assessing parameter recovery and filtering fidelity on simulated benchmark data (\path{data/processed/simulated_4assets_chmsv.csv}), where true state trajectories and Table~2 parameters are mathematically exact.
+    \item \textbf{Simulated Benchmark Priority}: For synthetic verification, the primary objective is assessing parameter recovery and filtering fidelity on simulated benchmark data (\path{data/processed/simulated_4assets_chmsv.csv}), where true state trajectories and Table~2 parameters are mathematically exact.
     \item \textbf{Monte Carlo Estimation Noise}: In Table~2 of Szczepocki (2023), the standard errors of parameter estimates range between $\pm 0.04$ and $\pm 0.05$ (e.g., $\mu_3 = 2.1081 \pm 0.0533$). The fractional data difference ($0.005\%$) is an order of magnitude smaller than the intrinsic Monte Carlo uncertainty of particle filters and IF2.
     \item \textbf{Log-Likelihood Concordance}: Evaluating the Bootstrap Particle Filter ($N = 1{,}000$, 12 independent runs) at the paper's Table~2 parameters on our empirical dataset yields:
     \begin{equation}
         \log \hat{\mathcal{L}} = -9977.26 \pm 2.35
     \end{equation}
     which lies within two standard errors of the paper's reported $-9972.73 \pm 0.65$, confirming that our dataset reproduces the model likelihood surface with high fidelity.
-    \item \textbf{Empirical Safe-Haven Findings}: When filtering dynamic correlations for Milestone~3 (Figures~2, 3, and 4), the macroeconomic conclusions---that gold acts as a hedge with modest volatility ($\approx 1\%$), cryptocurrencies experience high volatility ($\approx 4\text{--}6\%$), and correlations spiked positively during the March 2020 crash---are fully preserved.
+    \item \textbf{Empirical Safe-Haven Findings}: When filtering dynamic correlations on the empirical dataset (Figures~2, 3, and 4), the macroeconomic conclusions (that gold acts as a hedge with modest volatility $\approx 1\%$, cryptocurrencies experience high volatility $\approx 4\text{--}6\%$, and correlations spiked positively during the March 2020 crash) are fully preserved.
 \end{enumerate}
 
 \end{document}
