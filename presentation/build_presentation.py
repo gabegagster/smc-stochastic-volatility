@@ -986,7 +986,7 @@ def build_slide_05_datasets_profiling(prs: Presentation) -> None:
         items=[
             (
                 "ETH Timestamp Discovery:",
-                "00:00 UTC feeds distort 12 Mar 2020 to -55.07%; Warsaw midnight matches Table 1 (-42.45%, kurtosis 8.55).",
+                "00:00 UTC feeds distort Mar 2020 to -55.07%; Warsaw midnight matches Table 1 (-42.45%, kurtosis 8.55).",
             ),
             (
                 "Common Trading Calendar:",
@@ -1107,7 +1107,7 @@ def build_slide_07_chmsv_model(prs: Presentation, page_num: Union[int, str] = 7)
             ),
             (
                 "Dimensionality:",
-                "2-Asset model uses 3 latent states (9 parameters); 4-Asset model uses 10 latent states (30 parameters).",
+                "2-Asset uses 3 latent states (9 params); 4-Asset uses 10 latent states (30 params).",
             ),
         ],
         font_size=BODY_DENSE,
@@ -1455,7 +1455,7 @@ def build_slide_11_fig2_volatilities(prs: Presentation, page_num: Union[int, str
             ),
             (
                 "Bitcoin & Ethereum:",
-                "High-volatility regimes (BTC ~2%–12%, ETH ~3%–16%) with recurrent bursts.",
+                "High-volatility regimes with recurrent bursts (BTC ~2%–12%, ETH ~3%–16%).",
             ),
             (
                 "Calibrated Uncertainty:",
@@ -1505,7 +1505,7 @@ def build_slide_12_fig3_spx_corr(prs: Presentation, page_num: Union[int, str] = 
         items=[
             (
                 "Strictly Positive:",
-                "SPX–Gold (~0.03–0.13), SPX–BTC (~0.02–0.21), and SPX–ETH (~0.01–0.14) never turn negative.",
+                "All three pairs stay positive: SPX–Gold (~0.03–0.13), SPX–BTC (~0.02–0.21), SPX–ETH (~0.01–0.14).",
             ),
             (
                 "COVID-19 Stress Peak:",
@@ -1902,11 +1902,11 @@ def build_slide_17_head_to_head(prs: Presentation, page_num: Union[int, str] = 1
         ),
         (
             "2. Uncertainty & Mixing",
-            "In 9D, PMMH delivers well-mixed 95% credible intervals (med R-hat 1.06). In 30D, Std(log L) ~ 6.9 stalls chains (acc 7.1%, med R-hat 6.36), while IF2 converges reliably.",
+            "In 9D, PMMH delivers well-mixed 95% credible intervals (median R-hat 1.06). In 30D, PF noise (Std ~ 6.9) stalls chains (acc 7.1%, R-hat 6.36), while IF2 converges reliably.",
         ),
         (
             "3. Computational Scaling",
-            "One 200-pass IF2 run takes ~1.8 min in 30D; 6 PMMH chains take ~2.3 min (9D, 4k iters) and ~5.6 min (30D, 1.2k iters) in parallel, motivating correlated PMMH or SMC^{2}.",
+            "One 200-pass IF2 run takes ~1.8 min in 30D; 6 parallel PMMH chains take ~2.3 min (9D, 4k) and ~5.6 min (30D, 1.2k), motivating correlated PMMH or SMC^{2}.",
         ),
     ]
     for idx, (ctitle, cbody) in enumerate(comp_cards):
@@ -2211,7 +2211,7 @@ def build_slide_03_motivation_and_data(prs: Presentation) -> None:
         items=[
             ("Safe-Haven Test:", "Static correlations hide crisis spikes; a strong safe haven stays negatively correlated with SPX in turmoil."),
             ("Tail & Crypto Regimes:", "SPX shows COVID kurtosis (16.22), Gold is calmest (0.93% std), while BTC/ETH burst sharply (4.3%–5.7% std)."),
-            ("Clean Alignment:", "1,259 Stooq closes (Warsaw midnight ETH) yield 1,258 returns."),
+            ("Clean Alignment:", "1,259 Stooq closes yield 1,258 returns (Warsaw midnight ETH)."),
         ],
         title_size=TITLE_PRIMARY,
         font_size=BODY_DENSE,
@@ -2515,7 +2515,7 @@ def build_slide_14_limitations_conclusion(prs: Presentation) -> None:
         ),
         (
             "3. Symmetric Gaussian Innovations",
-            "Current ChMSV omits leverage effects (asymmetric volatility after negative returns) and heavy-tailed Student-t shocks; correlated PMMH or SMC^{2} would unlock full 30D Bayesian inference.",
+            "Current ChMSV omits leverage effects (asymmetric volatility) and heavy-tailed Student-t shocks; correlated PMMH or SMC^{2} unlocks full 30D Bayes.",
         ),
     ]
     cur_y = CONTENT_TOP + 0.52
@@ -2625,7 +2625,7 @@ def build_slide_a1_appendix_table1(prs: Presentation) -> None:
         height=2.52,
         title="Key Data Alignment Findings",
         items=[
-            ("ETH Timestamp Discovery:", "00:00 UTC feeds distort 12 Mar 2020 to -55.07%; Warsaw midnight matches Table 1 (-42.45%, kurtosis 8.55)."),
+            ("ETH Timestamp Discovery:", "00:00 UTC feeds distort the COVID crash to -55.07%; Warsaw midnight matches Table 1 (-42.45%, kurtosis 8.55)."),
             ("Common Trading Calendar:", "Retains 1,259 aligned trading days across all 4 Stooq feeds (T = 1,258 returns)."),
         ],
         title_size=TITLE_DENSE,
@@ -2716,7 +2716,7 @@ def build_slide_a2_appendix_table2(prs: Presentation) -> None:
         title="Note on pomp logmeanexp vs. Single-Run Std",
         items=[
             ("Variance Reduction:", "Every-step resampling (γ=1.0) halves single-run variance under extreme 10D COVID crashes."),
-            ("Reproducibility:", "10-run jackknife SE (1.12) aligns with Szczepocki (2023) 12-run pomp SE (0.65)."),
+            ("Reproducibility:", "10-run jackknife SE (1.12) closely matches the paper's 12-run pomp SE (0.65)."),
         ],
         title_size=TITLE_DENSE,
         font_size=BODY_DENSE,
