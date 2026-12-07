@@ -61,6 +61,11 @@ WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 SOFT_WHITE = RGBColor(0xE2, 0xE8, 0xF0)
 
 FONT_FAMILY = "Calibri"
+# Standardized 2-tier typography scale (Primary/Spacious vs. Dense/Multi-Component)
+TITLE_PRIMARY = 16.5
+BODY_PRIMARY = 15.0
+TITLE_DENSE = 15.5
+BODY_DENSE = 13.8
 PRES_DATE = "17.12.2026"
 
 BulletItem = Union[str, Tuple[str, str]]
@@ -246,11 +251,33 @@ def add_picture_fit(
     return slide.shapes.add_picture(str(img_path), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
 
 
+def add_equation_exact(
+    slide,
+    img_path: Path,
+    left: float,
+    top: float,
+    max_w: float,
+    max_h: float,
+    dpi: float = 400.0,
+):
+    """Place a compiled equation PNG at its true physical inch size (equalized across all slides)."""
+    with Image.open(img_path) as im:
+        pw, ph = im.size
+    w = pw / dpi
+    h = ph / dpi
+    scale = min(1.0, max_w / w, max_h / h)
+    w *= scale
+    h *= scale
+    x = left + (max_w - w) / 2.0
+    y = top + (max_h - h) / 2.0
+    return slide.shapes.add_picture(str(img_path), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
+
+
 def add_header_footer(
     slide,
     title: str,
     subtitle: Optional[str],
-    page_num: int,
+    page_num: Union[int, str],
 ) -> None:
     add_textbox(
         slide,
@@ -267,11 +294,11 @@ def add_header_footer(
         add_textbox(
             slide,
             left=SLIDE_MARGIN_X,
-            top=0.88,
+            top=0.86,
             width=10.65,
-            height=0.36,
+            height=0.40,
             text=subtitle,
-            font_size=16.5,
+            font_size=18.5,
             color=SUBTITLE_BLUE,
         )
 
@@ -315,17 +342,19 @@ def add_bullets(
     width: float,
     height: float,
     items: Sequence[BulletItem],
-    font_size: float = 13.5,
-    space_after: float = 9.0,
-    line_spacing: float = 1.15,
+    font_size: float = 14.0,
+    space_after: float = 10.0,
+    line_spacing: float = 1.18,
     bullet_char: str = "•",
     lead_color: RGBColor = NAVY,
     body_color: RGBColor = TEXT_DARK,
     bullet_hex: str = "002752",
+    valign: MSO_ANCHOR = MSO_ANCHOR.TOP,
 ):
     tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = tb.text_frame
     tf.word_wrap = True
+    tf.vertical_anchor = valign
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
 
     for idx, item in enumerate(items):
@@ -351,9 +380,11 @@ def add_titled_bullet_card(
     height: float,
     title: str,
     items: Sequence[BulletItem],
-    title_size: float = 14.5,
-    font_size: float = 13.0,
-    space_after: float = 9.0,
+    title_size: float = 15.5,
+    font_size: float = 14.0,
+    space_after: float = 10.0,
+    title_space_after: float = 10.0,
+    line_spacing: float = 1.18,
     muted: bool = False,
 ) -> None:
     bg = CARD_BG_TBD if muted else CARD_BG
@@ -366,35 +397,32 @@ def add_titled_bullet_card(
 
     inner_x = left + CARD_PAD_X
     inner_w = width - 2 * CARD_PAD_X
-    title_y = top + CARD_PAD_TOP
-    body_y = title_y + CARD_TITLE_H + CARD_TITLE_GAP
-    body_h = max(0.40, (top + height - CARD_PAD_BOTTOM) - body_y)
+    inner_y = top + CARD_PAD_TOP
+    inner_h = max(0.40, height - CARD_PAD_TOP - CARD_PAD_BOTTOM)
 
-    add_textbox(
-        slide,
-        left=inner_x,
-        top=title_y,
-        width=inner_w,
-        height=CARD_TITLE_H,
-        text=title,
-        font_size=title_size,
-        bold=True,
-        color=t_col,
-        valign=MSO_ANCHOR.MIDDLE,
-    )
-    add_bullets(
-        slide,
-        left=inner_x,
-        top=body_y,
-        width=inner_w,
-        height=body_h,
-        items=items,
-        font_size=font_size,
-        space_after=space_after,
-        lead_color=t_col,
-        body_color=b_col,
-        bullet_hex=bu_hex,
-    )
+    tb = slide.shapes.add_textbox(Inches(inner_x), Inches(inner_y), Inches(inner_w), Inches(inner_h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
+
+    p_title = tf.paragraphs[0]
+    p_title.space_after = Pt(title_space_after)
+    p_title.line_spacing = 1.15
+    _add_rich_runs(p_title, title, font_size=title_size, bold=True, color=t_col)
+
+    for idx, item in enumerate(items):
+        p = tf.add_paragraph()
+        p.space_after = Pt(space_after if idx < len(items) - 1 else 0.0)
+        p.line_spacing = line_spacing
+        _enable_bullet_xml(p, char="•", color_hex=bu_hex)
+
+        if isinstance(item, tuple):
+            lead, body = item
+            _add_rich_runs(p, lead + " ", font_size=font_size, bold=True, color=t_col)
+            _add_rich_runs(p, body, font_size=font_size, bold=False, color=b_col)
+        else:
+            _add_rich_runs(p, item, font_size=font_size, bold=False, color=b_col)
 
 
 def add_styled_table(
@@ -519,15 +547,18 @@ def add_pipeline_box(
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
 
+    t_fs = 14.5 if dark else 13.5
+    s_fs = 12.6 if dark else 12.0
+
     p1 = tf.paragraphs[0]
     p1.alignment = PP_ALIGN.CENTER if dark else PP_ALIGN.LEFT
-    p1.space_after = Pt(3.0)
-    _add_rich_runs(p1, title, font_size=12.2, bold=True, color=t_color)
+    p1.space_after = Pt(4.0 if dark else 3.0)
+    _add_rich_runs(p1, title, font_size=t_fs, bold=True, color=t_color)
 
     p2 = tf.add_paragraph()
     p2.alignment = PP_ALIGN.CENTER if dark else PP_ALIGN.LEFT
-    p2.line_spacing = 1.12
-    _add_rich_runs(p2, subtitle, font_size=10.8, color=s_color)
+    p2.line_spacing = 1.15
+    _add_rich_runs(p2, subtitle, font_size=s_fs, color=s_color)
 
 
 def add_muted_plot_frame(
@@ -597,7 +628,7 @@ def build_slide_01_title(prs: Presentation) -> None:
         width=10.65,
         height=0.38,
         text="Cholesky Multivariate Stochastic Volatility (ChMSV): Model Setup, Filtering & Estimation",
-        font_size=16.5,
+        font_size=TITLE_PRIMARY,
         color=SUBTITLE_BLUE,
     )
     add_picture_fit(
@@ -664,12 +695,29 @@ def build_slide_02_agenda(prs: Presentation) -> None:
         col = SLATE_MUTED if is_muted else NAVY
         bu_hex = "7A8EA3" if is_muted else "002752"
 
-        tb = slide.shapes.add_textbox(Inches(1.10), Inches(y), Inches(8.85), Inches(0.44))
-        tf = tb.text_frame
-        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
-        p = tf.paragraphs[0]
-        _enable_bullet_xml(p, char="•", left_in=0.34, hang_in=0.24, color_hex=bu_hex)
-        _add_rich_runs(p, label, font_size=19.0, color=col)
+        add_textbox(
+            slide,
+            left=1.10,
+            top=y,
+            width=0.38,
+            height=0.44,
+            text="•",
+            font_size=22.0,
+            bold=True,
+            color=col,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
+        add_textbox(
+            slide,
+            left=1.48,
+            top=y,
+            width=8.47,
+            height=0.44,
+            text=label,
+            font_size=21.0,
+            color=col,
+            valign=MSO_ANCHOR.MIDDLE,
+        )
 
         add_textbox(
             slide,
@@ -678,7 +726,7 @@ def build_slide_02_agenda(prs: Presentation) -> None:
             width=0.75,
             height=0.44,
             text=num,
-            font_size=19.0,
+            font_size=21.0,
             bold=True,
             color=col,
             align=PP_ALIGN.RIGHT,
@@ -714,7 +762,7 @@ def build_slide_03_use_case(prs: Presentation) -> None:
             "Models S&P 500, Gold, Bitcoin, and Ethereum together (2018–2023) to uncover cross-asset dynamics.",
         ),
     ]
-    add_bullets(slide, left=SLIDE_MARGIN_X, top=1.64, width=6.20, height=4.90, items=bullets, font_size=14.2, space_after=15.0)
+    add_bullets(slide, left=SLIDE_MARGIN_X, top=1.56, width=6.20, height=5.00, items=bullets, font_size=BODY_PRIMARY, space_after=18.0, line_spacing=1.20, valign=MSO_ANCHOR.MIDDLE)
 
     cx, cy, cw, ch = 7.30, CONTENT_TOP, 5.23, 5.04
     add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
@@ -846,7 +894,7 @@ def build_slide_04_architecture(prs: Presentation) -> None:
             width=iw,
             height=0.62,
             text=ctitle,
-            font_size=14.8,
+            font_size=TITLE_DENSE,
             bold=True,
             color=SLATE_MUTED if is_muted else NAVY,
         )
@@ -857,8 +905,9 @@ def build_slide_04_architecture(prs: Presentation) -> None:
             width=iw,
             height=2.66,
             items=citems,
-            font_size=12.4,
-            space_after=8.0,
+            font_size=BODY_DENSE,
+            space_after=11.0,
+            valign=MSO_ANCHOR.MIDDLE,
             lead_color=SLATE_MUTED if is_muted else NAVY,
             body_color=TEXT_MUTED if is_muted else TEXT_DARK,
             bullet_hex="7A8EA3" if is_muted else "002752",
@@ -948,9 +997,9 @@ def build_slide_05_datasets_profiling(prs: Presentation) -> None:
                 "Prepares 4-asset and 2-asset empirical series alongside synthetic ground-truth benchmarks.",
             ),
         ],
-        title_size=14.0,
-        font_size=12.0,
-        space_after=7.0,
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
+        space_after=8.0,
     )
 
 
@@ -965,7 +1014,7 @@ def build_slide_06_fig1_reproduction(prs: Presentation) -> None:
 
     add_picture_fit(
         slide,
-        PLOTS_DIR / "fig1_real_4assets_prices_and_returns.png",
+        ASSETS_DIR / "pres_fig1.png",
         left=SLIDE_MARGIN_X,
         top=1.50,
         max_w=6.05,
@@ -997,9 +1046,9 @@ def build_slide_06_fig1_reproduction(prs: Presentation) -> None:
                 "1,259 aligned Stooq closing prices yield 1,258 daily log-returns × 100.",
             ),
         ],
-        title_size=14.5,
-        font_size=12.8,
-        space_after=9.0,
+        title_size=TITLE_PRIMARY,
+        font_size=BODY_PRIMARY,
+        space_after=12.0,
     )
 
     add_pipeline_box(
@@ -1014,14 +1063,12 @@ def build_slide_06_fig1_reproduction(prs: Presentation) -> None:
     )
 
 
-def build_slide_07_chmsv_model(prs: Presentation) -> None:
+def build_slide_07_chmsv_model(prs: Presentation, page_num: Union[int, str] = 7) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
         "ChMSV State-Space Specification",
-        "LDL^{T} Cholesky Decomposition and Vectorized particles Architecture",
-        7,
-    )
+        "LDL^{T} Cholesky Decomposition and Vectorized particles Architecture", page_num)
 
     # Left: Compiled math cards + concise takeaways
     cx_l, cw_l = SLIDE_MARGIN_X, 6.08
@@ -1033,19 +1080,19 @@ def build_slide_07_chmsv_model(prs: Presentation) -> None:
         slide, left=ix_l, top=CONTENT_TOP + CARD_PAD_TOP, width=iw_l, height=0.28,
         text="1. Observation & Covariance Factorization", font_size=12.5, bold=True, color=NAVY
     )
-    add_picture_fit(slide, ASSETS_DIR / "eq_chmsv_obs.png", left=ix_l, top=CONTENT_TOP + 0.52, max_w=iw_l, max_h=0.52)
+    add_equation_exact(slide, ASSETS_DIR / "eq_chmsv_obs.png", left=ix_l, top=CONTENT_TOP + 0.52, max_w=iw_l, max_h=0.52)
 
     add_textbox(
-        slide, left=ix_l, top=CONTENT_TOP + 1.24, width=iw_l, height=0.28,
+        slide, left=ix_l, top=CONTENT_TOP + 1.14, width=iw_l, height=0.28,
         text="2. Independent Mean-Reverting AR(1) Latent States", font_size=12.5, bold=True, color=NAVY
     )
-    add_picture_fit(slide, ASSETS_DIR / "eq_chmsv_ar1.png", left=ix_l, top=CONTENT_TOP + 1.56, max_w=iw_l, max_h=0.52)
+    add_equation_exact(slide, ASSETS_DIR / "eq_chmsv_ar1.png", left=ix_l, top=CONTENT_TOP + 1.46, max_w=iw_l, max_h=0.82)
 
     add_textbox(
-        slide, left=ix_l, top=CONTENT_TOP + 2.28, width=iw_l, height=0.28,
+        slide, left=ix_l, top=CONTENT_TOP + 2.36, width=iw_l, height=0.28,
         text="3. Conditional Volatilities & Dynamic Correlations", font_size=12.5, bold=True, color=NAVY
     )
-    add_picture_fit(slide, ASSETS_DIR / "eq_chmsv_corr.png", left=ix_l, top=CONTENT_TOP + 2.60, max_w=iw_l, max_h=0.78)
+    add_equation_exact(slide, ASSETS_DIR / "eq_chmsv_corr.png", left=ix_l, top=CONTENT_TOP + 2.68, max_w=iw_l, max_h=0.74)
 
     add_bullets(
         slide,
@@ -1056,15 +1103,15 @@ def build_slide_07_chmsv_model(prs: Presentation) -> None:
         items=[
             (
                 "Guaranteed Positive Definiteness:",
-                "V_{t} = diag(exp(h_{i,t})) and unit lower-triangular L_{t} yield d_{x} = p(p+1)/2 unconstrained states.",
+                "Diagonal log-variances and unit lower-triangular Cholesky factors ensure valid covariances.",
             ),
             (
                 "Dimensionality:",
-                "ChMSV2Asset (p=2): 3 states, 9 params; ChMSV4Asset (p=4): 10 states, 30 params.",
+                "2-Asset model uses 3 latent states (9 parameters); 4-Asset model uses 10 latent states (30 parameters).",
             ),
         ],
-        font_size=12.5,
-        space_after=6.5,
+        font_size=BODY_DENSE,
+        space_after=7.0,
     )
 
     # Right vertical architecture pipeline card
@@ -1087,9 +1134,9 @@ def build_slide_07_chmsv_model(prs: Presentation) -> None:
     )
 
     steps = [
-        ("1. Initial Distribution (PX0)", "Dirac point-mass at unconditional mean μ (t = 0)"),
-        ("2. State Transition Kernel (PX)", "Diagonal Gaussian AR(1) transitions across d_{x} states"),
-        ("3. Observation Density (PY)", "Emit y_{t} | X_{t} ~ N_{p}(0, L_{t}V_{t}L_{t}^{T}) via Cholesky solve"),
+        ("1. Initial Distribution (PX0)", "Dirac point-mass at unconditional mean (t = 0)"),
+        ("2. State Transition Kernel (PX)", "Diagonal Gaussian AR(1) transitions across latent states"),
+        ("3. Observation Density (PY)", "Evaluate multivariate Gaussian returns via Cholesky solve"),
     ]
     y_curr = cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP
     for st_title, st_sub in steps:
@@ -1116,7 +1163,7 @@ def build_slide_07_chmsv_model(prs: Presentation) -> None:
         width=iw,
         height=(cy + ch - CARD_PAD_BOTTOM) - y_curr,
         title="4. State-to-Finance Transforms",
-        subtitle="Reconstruct Σ_{t}  →  conditional stdev & dynamic correlations",
+        subtitle="Reconstruct covariance matrix → volatilities & correlations",
         dark=True,
     )
 
@@ -1185,8 +1232,9 @@ def build_slide_08_simulated_benchmarks(prs: Presentation) -> None:
                 "2-asset subset (T = 500) accelerates debugging before full 10D runs.",
             ),
         ],
-        font_size=12.0,
-        space_after=8.0,
+        font_size=BODY_DENSE,
+        space_after=9.0,
+        valign=MSO_ANCHOR.MIDDLE,
     )
 
     add_picture_fit(
@@ -1246,8 +1294,8 @@ def build_slide_09_bpf_sim_tracking(prs: Presentation) -> None:
             ("Bootstrap SMC:", "N = 1,000 particles in particles.SMC (seed 42)."),
             ("Resampling & Bands:", "Systematic resampling + 5th–95th percentiles."),
         ],
-        font_size=12.2,
-        space_after=6.5,
+        font_size=BODY_DENSE,
+        space_after=7.0,
     )
     add_picture_fit(slide, ASSETS_DIR / "eq_bpf_ess.png", left=ix, top=cy + 1.88, max_w=iw, max_h=0.52)
 
@@ -1273,7 +1321,7 @@ def build_slide_09_bpf_sim_tracking(prs: Presentation) -> None:
 
     add_picture_fit(
         slide,
-        PLOTS_DIR / "simulated_tracking_benchmark.png",
+        ASSETS_DIR / "pres_sim_tracking.png",
         left=5.36,
         top=CONTENT_TOP,
         max_w=7.17,
@@ -1367,24 +1415,22 @@ def build_slide_10_sensitivity_table2(prs: Presentation) -> None:
             ("Std vs. SE:", "Paper's 0.65 is a multi-run jackknife SE (12 runs), matching our γ=1.0 SE (1.32 / 1.12)."),
             ("Step Resampling (γ=1.0):", "Halves single-run Std (9.11 → 4.16) under 10D COVID crash shocks."),
         ],
-        title_size=13.8,
-        font_size=11.8,
+        title_size=15.0,
+        font_size=13.2,
         space_after=7.5,
     )
 
 
-def build_slide_11_fig2_volatilities(prs: Presentation) -> None:
+def build_slide_11_fig2_volatilities(prs: Presentation, page_num: Union[int, str] = 11) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
-        "Empirical Results: Return Volatilities (Fig. 2)",
-        "Daily Conditional Standard Deviations with 90% Particle Credibility Bands",
-        11,
-    )
+        "Empirical Results: Return Volatilities",
+        "Daily Conditional Standard Deviations with 90% Particle Credibility Bands", page_num)
 
     add_picture_fit(
         slide,
-        PLOTS_DIR / "fig2_reproduction_volatilities.png",
+        ASSETS_DIR / "pres_fig2.png",
         left=SLIDE_MARGIN_X,
         top=1.50,
         max_w=6.15,
@@ -1413,12 +1459,12 @@ def build_slide_11_fig2_volatilities(prs: Presentation) -> None:
             ),
             (
                 "Calibrated Uncertainty:",
-                "90% credibility bands widen during market stress and reproduce Fig. 2 cleanly.",
+                "90% credibility bands widen during market stress and reproduce the paper's volatility profiles cleanly.",
             ),
         ],
-        title_size=14.5,
-        font_size=12.6,
-        space_after=9.0,
+        title_size=TITLE_PRIMARY,
+        font_size=BODY_PRIMARY,
+        space_after=12.0,
     )
 
     add_pipeline_box(
@@ -1428,23 +1474,21 @@ def build_slide_11_fig2_volatilities(prs: Presentation) -> None:
         width=5.35,
         height=1.10,
         title="Empirical Volatility Hierarchy (2018–2023)",
-        subtitle="Gold (0.93% std) < SPX (1.37%, extreme COVID tail)  <<  Bitcoin (4.30%) < Ethereum (5.69%)",
+        subtitle="Gold (0.93%) < SPX (1.37%, COVID tail)  <<  BTC (4.30%) < ETH (5.69%)",
         dark=True,
     )
 
 
-def build_slide_12_fig3_spx_corr(prs: Presentation) -> None:
+def build_slide_12_fig3_spx_corr(prs: Presentation, page_num: Union[int, str] = 12) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
-        "Empirical Results: SPX Correlations (Fig. 3)",
-        "Dynamic Correlations Between S&P 500 and Safe-Haven Candidates",
-        12,
-    )
+        "Empirical Results: SPX Correlations",
+        "Dynamic Correlations Between S&P 500 and Safe-Haven Candidates", page_num)
 
     add_picture_fit(
         slide,
-        PLOTS_DIR / "fig3_reproduction_spx_correlations.png",
+        ASSETS_DIR / "pres_fig3.png",
         left=SLIDE_MARGIN_X,
         top=1.52,
         max_w=6.80,
@@ -1472,9 +1516,9 @@ def build_slide_12_fig3_spx_corr(prs: Presentation) -> None:
                 "Y-axes adapt cleanly around zero to expose regime shifts.",
             ),
         ],
-        title_size=14.2,
-        font_size=12.4,
-        space_after=9.5,
+        title_size=TITLE_PRIMARY,
+        font_size=BODY_PRIMARY,
+        space_after=14.0,
     )
 
     add_pipeline_box(
@@ -1489,18 +1533,16 @@ def build_slide_12_fig3_spx_corr(prs: Presentation) -> None:
     )
 
 
-def build_slide_13_fig4_candidate_corr(prs: Presentation) -> None:
+def build_slide_13_fig4_candidate_corr(prs: Presentation, page_num: Union[int, str] = 13) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
-        "Empirical Results: Cross-Correlations (Fig. 4)",
-        "Joint 4D Dynamics Among Gold, Bitcoin, and Ethereum",
-        13,
-    )
+        "Empirical Results: Cross-Correlations",
+        "Joint 4D Dynamics Among Gold, Bitcoin, and Ethereum", page_num)
 
     add_picture_fit(
         slide,
-        PLOTS_DIR / "fig4_reproduction_candidate_correlations.png",
+        ASSETS_DIR / "pres_fig4.png",
         left=SLIDE_MARGIN_X,
         top=1.52,
         max_w=6.80,
@@ -1512,7 +1554,7 @@ def build_slide_13_fig4_candidate_corr(prs: Presentation) -> None:
         left=7.82,
         top=CONTENT_TOP,
         width=4.71,
-        height=3.44,
+        height=3.82,
         title="Joint 4D Candidate Dynamics",
         items=[
             (
@@ -1521,40 +1563,35 @@ def build_slide_13_fig4_candidate_corr(prs: Presentation) -> None:
             ),
             (
                 "Gold vs. Crypto:",
-                "Low-to-moderate positive correlation, briefly dipping negative in 2018, 2019, and 2022.",
+                "Low-to-moderate correlation, dipping negative in 2018–19 & 2022.",
             ),
             (
                 "BTC vs. ETH:",
-                "Strong, noisy co-movement (ρ_{34,t} ≈ 0.40–0.95) with limited mutual diversification.",
+                "Strong co-movement (0.40–0.95) with limited mutual diversification.",
             ),
         ],
-        title_size=14.2,
-        font_size=12.4,
-        space_after=9.5,
+        title_size=TITLE_PRIMARY,
+        font_size=BODY_PRIMARY,
+        space_after=14.0,
     )
 
-    add_rounded_card(slide, left=7.82, top=5.16, width=4.71, height=1.28, fill_rgb=CARD_BG_ALT, border_rgb=CYAN, border_pt=1.2)
-    add_textbox(
+    add_pipeline_box(
         slide,
-        left=7.82 + PILL_PAD_X,
-        top=5.16 + PILL_PAD_Y,
-        width=4.71 - 2 * PILL_PAD_X,
-        height=1.28 - 2 * PILL_PAD_Y,
-        text="Portfolio Insight: Gold provides cross-asset hedging stability, whereas BTC and ETH largely reflect one shared crypto risk factor.",
-        font_size=12.2,
-        color=NAVY,
-        valign=MSO_ANCHOR.MIDDLE,
+        left=7.82,
+        top=5.56,
+        width=4.71,
+        height=1.02,
+        title="Portfolio Insight",
+        subtitle="Gold provides cross-asset hedging stability, whereas BTC and ETH largely reflect one shared crypto risk factor.",
+        dark=True,
     )
 
-
-def build_slide_14_if2_setup(prs: Presentation) -> None:
+def build_slide_14_if2_setup(prs: Presentation, page_num: Union[int, str] = 14) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
         "Iterated Filtering (IF2): Algorithm Setup",
-        "Frequentist Maximum Likelihood Estimation via Perturbed Particle Filtering",
-        14,
-    )
+        "Frequentist Maximum Likelihood Estimation via Perturbed Particle Filtering", page_num)
 
     bullets = [
         (
@@ -1563,11 +1600,11 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         ),
         (
             "Swarm Carry-Over & Perturbations:",
-            "Propagates the full resampled parameter swarm across M = 200 passes with random-walk noise (σ_{0} = 0.005).",
+            "Propagates the full resampled swarm across M = 200 passes (noise σ_{0} = 0.005).",
         ),
         (
             "Continuous Geometric Cooling:",
-            "Shrinks perturbation SD by α = 0.5 every 50 iterations (N = 1,000) until the cloud concentrates at the MLE.",
+            "Shrinks perturbation SD by α = 0.5 every 50 passes (N = 1,000) to locate the MLE.",
         ),
     ]
     add_bullets(
@@ -1577,8 +1614,10 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
         width=6.05,
         height=3.15,
         items=bullets,
-        font_size=14.0,
-        space_after=14.0,
+        font_size=BODY_PRIMARY,
+        space_after=16.0,
+        line_spacing=1.20,
+        valign=MSO_ANCHOR.MIDDLE,
         lead_color=NAVY,
         body_color=TEXT_DARK,
         bullet_hex="002752",
@@ -1627,9 +1666,9 @@ def build_slide_14_if2_setup(prs: Presentation) -> None:
     )
 
     steps = [
-        ("1. Perturbed Parameter Swarm", "Initialize (X_{0}^{n}, η_{0}^{n}) with σ_{0} = 0.005 in unconstrained space"),
-        ("2. Augmented Particle Filtering", "Perturb, propagate, weight, and resample across t = 1..T"),
-        ("3. Continuous Cooling & Carry-Over", "Shrink σ_{m,t} = σ_{0} α^{(m+t/T)/50} and pass swarm forward"),
+        ("1. Perturbed Parameter Swarm", "Initialize state & parameter particles in unconstrained space"),
+        ("2. Augmented Particle Filtering", "Perturb parameters, propagate states, weight & resample daily"),
+        ("3. Continuous Cooling & Carry-Over", "Cool perturbation noise geometrically and carry swarm forward"),
     ]
     y_curr = cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP
     for st_title, st_sub in steps:
@@ -1719,9 +1758,10 @@ def build_slide_15_if2_results(prs: Presentation) -> None:
             ("10-Run Fixed-PF Fit:", "Logmeanexp -9878.71 (±1.10); mean -9884.33 vs. Table 2 (-9972.73 ±0.65)."),
             ("Parameter Concordance:", "Log-vol φ_{i} matches Table 2 within 0.006–0.020; final IF2 pass -9868.33."),
         ],
-        title_size=13.5,
-        font_size=11.8,
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
         space_after=6.5,
+        title_space_after=6.0,
         muted=False,
     )
 
@@ -1745,9 +1785,10 @@ def build_slide_15_if2_results(prs: Presentation) -> None:
             ("Unbounded Mean Spread:", "As in Szczepocki (2023), unbounded μ_{i} shows largest RMSE (0.21–0.32)."),
             ("Convergence Stability:", "Swarm carry-over, logit(φ), and /50 cooling cut recovery RMSE by ~10x."),
         ],
-        title_size=13.5,
-        font_size=11.8,
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
         space_after=6.5,
+        title_space_after=6.0,
         muted=False,
     )
 
@@ -1772,7 +1813,7 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
         width=iw,
         height=CARD_TITLE_H,
         text="Bayesian Estimation Setup",
-        font_size=14.0,
+        font_size=TITLE_DENSE,
         bold=True,
         color=NAVY,
         valign=MSO_ANCHOR.MIDDLE,
@@ -1787,8 +1828,8 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
             ("StructDist Priors:", "Beta(2, 1.5) via LogitD (0 < φ < 1), Normal means, LogNormal σ."),
             ("6-Chain PMMH:", "Dimension-scaled rw_cov in 9D (Nx=500) & 30D (Nx=1,000, γ=1)."),
         ],
-        font_size=11.8,
-        space_after=6.0,
+        font_size=BODY_DENSE,
+        space_after=8.0,
         lead_color=NAVY,
         body_color=TEXT_DARK,
         bullet_hex="002752",
@@ -1838,14 +1879,12 @@ def build_slide_16_bayesian_pmcmc(prs: Presentation) -> None:
     )
 
 
-def build_slide_17_head_to_head(prs: Presentation) -> None:
+def build_slide_17_head_to_head(prs: Presentation, page_num: Union[int, str] = 17) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     add_header_footer(
         slide,
         "Evaluation: IF2 vs. PMMH Comparison",
-        "Head-to-Head Frequentist vs. Bayesian Assessment",
-        17,
-    )
+        "Head-to-Head Frequentist vs. Bayesian Assessment", page_num)
 
     add_picture_fit(
         slide,
@@ -1859,7 +1898,7 @@ def build_slide_17_head_to_head(prs: Presentation) -> None:
     comp_cards = [
         (
             "1. Estimation Accuracy",
-            "On 2-asset truth, IF2 (MAE 0.093, log L -1455.6) and PMMH (MAE 0.112, log L -1456.4) agree closely; on 4-asset real data, both beat Table 2 (-9859.1 & -9831.2 vs. -9961.0).",
+            "On 2-asset truth, IF2 (MAE 0.093, log L -1455.6) and PMMH (MAE 0.112, log L -1456.4) agree closely; on 4-asset real data, both beat the paper baseline (-9859.1 & -9831.2 vs. -9961.0).",
         ),
         (
             "2. Uncertainty & Mixing",
@@ -1877,28 +1916,20 @@ def build_slide_17_head_to_head(prs: Presentation) -> None:
         add_rounded_card(slide, cx, cy, cw, ch, fill_rgb=CARD_BG, border_rgb=CARD_BORDER, dashed=False)
         ix = cx + CARD_PAD_X
         iw = cw - 2 * CARD_PAD_X
-        add_textbox(
-            slide,
-            left=ix,
-            top=cy + CARD_PAD_TOP,
-            width=iw,
-            height=CARD_TITLE_H,
-            text=ctitle,
-            font_size=14.2,
-            bold=True,
-            color=NAVY,
-            valign=MSO_ANCHOR.MIDDLE,
+        tb = slide.shapes.add_textbox(
+            Inches(ix), Inches(cy + CARD_PAD_TOP), Inches(iw), Inches(ch - CARD_PAD_TOP - CARD_PAD_BOTTOM)
         )
-        add_textbox(
-            slide,
-            left=ix,
-            top=cy + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
-            width=iw,
-            height=ch - CARD_PAD_TOP - CARD_TITLE_H - CARD_TITLE_GAP - CARD_PAD_BOTTOM,
-            text=cbody,
-            font_size=11.5,
-            color=TEXT_DARK,
-        )
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
+        p_t = tf.paragraphs[0]
+        p_t.space_after = Pt(6.0)
+        p_t.line_spacing = 1.15
+        _add_rich_runs(p_t, ctitle, font_size=TITLE_DENSE, bold=True, color=NAVY)
+        p_b = tf.add_paragraph()
+        p_b.line_spacing = 1.18
+        _add_rich_runs(p_b, cbody, font_size=BODY_DENSE, color=TEXT_DARK)
 
 
 def build_slide_18_discussion(prs: Presentation) -> None:
@@ -1937,7 +1968,7 @@ def build_slide_18_discussion(prs: Presentation) -> None:
             width=USABLE_W,
             height=0.36,
             text=title_txt,
-            font_size=15.8,
+            font_size=TITLE_PRIMARY,
             bold=True,
             color=SLATE_MUTED if is_muted else NAVY,
         )
@@ -1970,6 +2001,7 @@ def build_slide_19_conclusion(prs: Presentation) -> None:
     tb = slide.shapes.add_textbox(Inches(ix), Inches(cy + pad_top), Inches(iw), Inches(3.22))
     tf = tb.text_frame
     tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
 
     concl_items = [
@@ -1997,58 +2029,59 @@ def build_slide_19_conclusion(prs: Presentation) -> None:
 
     for idx, (lead, body, is_muted) in enumerate(concl_items):
         p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.space_after = Pt(11.5 if idx < len(concl_items) - 1 else 0.0)
+        p.space_after = Pt(17.0 if idx < len(concl_items) - 1 else 0.0)
         p.line_spacing = 1.15
         _enable_bullet_xml(p, char="•", color_hex="7A8EA3" if is_muted else "002752")
         l_col = SLATE_MUTED if is_muted else NAVY
         b_col = TEXT_MUTED if is_muted else TEXT_DARK
-        _add_rich_runs(p, lead + " ", font_size=13.8, bold=True, color=l_col)
-        _add_rich_runs(p, body, font_size=13.8, bold=False, color=b_col)
+        _add_rich_runs(p, lead + " ", font_size=BODY_PRIMARY, bold=True, color=l_col)
+        _add_rich_runs(p, body, font_size=BODY_PRIMARY, bold=False, color=b_col)
 
     add_hline(slide, left=ix, top=5.14, width=iw, color=CARD_BORDER, weight_pt=1.0)
 
     tb2 = slide.shapes.add_textbox(Inches(ix), Inches(5.34), Inches(iw), Inches(0.88))
     tf2 = tb2.text_frame
     tf2.word_wrap = True
+    tf2.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf2.margin_left = tf2.margin_right = tf2.margin_top = tf2.margin_bottom = Inches(0.0)
     p2 = tf2.paragraphs[0]
     p2.line_spacing = 1.2
-    _add_rich_runs(p2, "Takeaway: ", font_size=14.2, bold=True, color=NAVY)
+    _add_rich_runs(p2, "Takeaway: ", font_size=BODY_PRIMARY, bold=True, color=NAVY)
     _add_rich_runs(
         p2,
         "All four phases are implemented and verified in Python (particles), linking state-space filtering, IF2 maximum likelihood, and Bayesian PMMH comparison.",
-        font_size=14.2,
+        font_size=BODY_PRIMARY,
         color=TEXT_DARK,
     )
 
 
-def build_slide_20_questions(prs: Presentation) -> None:
+def build_slide_20_questions(prs: Presentation, page_num: Union[int, str] = 20) -> None:
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    add_header_footer(slide, "Questions?", None, 20)
+    add_header_footer(slide, "Questions?", None, page_num)
 
     members = [
         (
             "GH",
             "Gabriel\nHimmelein",
-            "Data & Base ChMSV Model\nStooq Alignment & Table 1\nStateSpaceModel Setup\nSynthetic Benchmarks",
+            "Data & Base ChMSV Model\nStooq Data Alignment\nStateSpaceModel Setup\nSynthetic Benchmarks",
             False,
         ),
         (
             "MS",
             "Maria-Giulia\nSalvarani",
-            "Bootstrap Particle Filter\nFeynman–Kac Tracking\nCLT & Table 2 Verification\nFigures 2–4 & ESS",
+            "Bootstrap Particle Filter\nFeynman–Kac Tracking\nCLT & Likelihood Checks\nEmpirical Vols & Corrs",
             False,
         ),
         (
             "TP",
             "Tomàs Planelles\nAlonso",
-            "Iterated Filtering (IF2)\nSwarm Carry-Over & Cooling\nTable 3 ME/RMSE Recovery\nTable 2 Real 4-Asset MLE",
+            "Iterated Filtering (IF2)\nSwarm Carry-Over & Cooling\n30D Parameter Recovery\nReal 4-Asset IF2 MLE",
             False,
         ),
         (
             "MM",
             "Matteo\nMola",
-            "Bayesian Estimation (PMMH)\nStructDist Priors in particles\nMulti-Chain Diagnostics & R-hat\nHead-to-Head vs. IF2",
+            "Bayesian PMMH Estimation\nStructDist Priors in particles\nMulti-Chain R-hat Checks\nHead-to-Head vs. IF2",
             False,
         ),
     ]
@@ -2095,7 +2128,7 @@ def build_slide_20_questions(prs: Presentation) -> None:
             width=iw,
             height=0.68,
             text=name,
-            font_size=14.8,
+            font_size=TITLE_DENSE,
             bold=True,
             color=SLATE_MUTED if is_muted else NAVY,
             align=PP_ALIGN.CENTER,
@@ -2109,11 +2142,639 @@ def build_slide_20_questions(prs: Presentation) -> None:
             width=iw,
             height=1.96,
             text=desc,
-            font_size=12.0,
+            font_size=BODY_DENSE,
             color=TEXT_MUTED if is_muted else TEXT_DARK,
             align=PP_ALIGN.CENTER,
-            line_spacing=1.22,
+            valign=MSO_ANCHOR.MIDDLE,
+            line_spacing=1.28,
         )
+
+
+
+def build_slide_02_agenda_compact(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(slide, "Agenda", None, 2)
+
+    sections = [
+        ("Motivation & Empirical Data", "01"),
+        ("ChMSV State-Space Model in particles", "02"),
+        ("Bootstrap Particle Filter & Safe-Haven Results", "03"),
+        ("Parameter Inference: Iterated Filtering (IF2) & Bayesian PMMH", "04"),
+        ("Head-to-Head Comparison, Limitations & Conclusion", "05"),
+    ]
+    start_y = 1.72
+    step_y = 0.96
+    for i, (label, num) in enumerate(sections):
+        y = start_y + i * step_y
+        add_textbox(
+            slide, left=1.10, top=y, width=0.38, height=0.46,
+            text="•", font_size=22.0, bold=True, color=NAVY, valign=MSO_ANCHOR.MIDDLE,
+        )
+        add_textbox(
+            slide, left=1.48, top=y, width=8.47, height=0.46,
+            text=label, font_size=21.0, color=NAVY, valign=MSO_ANCHOR.MIDDLE,
+        )
+        add_textbox(
+            slide, left=10.05, top=y, width=0.75, height=0.46,
+            text=num, font_size=21.0, bold=True, color=NAVY, align=PP_ALIGN.RIGHT, valign=MSO_ANCHOR.MIDDLE,
+        )
+        if i < len(sections) - 1:
+            add_hline(slide, left=1.40, top=y + 0.64, width=9.40, color=DIVIDER, weight_pt=0.85)
+
+
+def build_slide_03_motivation_and_data(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Motivation & Empirical Data",
+        "Dynamic Safe-Haven Testing Across Four Asset Classes (2018–2023)",
+        3,
+    )
+
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "pres_fig1.png",
+        left=SLIDE_MARGIN_X,
+        top=CONTENT_TOP - 0.04,
+        max_w=7.12,
+        max_h=5.08,
+    )
+
+    rx, rw = 8.14, 4.39
+    add_titled_bullet_card(
+        slide,
+        left=rx,
+        top=CONTENT_TOP,
+        width=rw,
+        height=3.86,
+        title="Why Joint 4D ChMSV?",
+        items=[
+            ("Safe-Haven Test:", "Static correlations hide crisis spikes; a strong safe haven stays negatively correlated with SPX in turmoil."),
+            ("Tail & Crypto Regimes:", "SPX shows COVID kurtosis (16.22), Gold is calmest (0.93% std), while BTC/ETH burst sharply (4.3%–5.7% std)."),
+            ("Clean Alignment:", "1,259 Stooq closes (Warsaw midnight ETH) yield 1,258 returns."),
+        ],
+        title_size=TITLE_PRIMARY,
+        font_size=BODY_DENSE,
+        space_after=10.0,
+    )
+
+    add_pipeline_box(
+        slide,
+        left=rx,
+        top=5.58,
+        width=rw,
+        height=1.00,
+        title="Empirical Universe: T = 1,258 Daily Returns",
+        subtitle="SPX, Gold, Bitcoin & Ethereum  |  Jun 2018 – Jun 2023",
+        dark=True,
+    )
+
+
+def build_slide_05_bpf_tracking_visual(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Bootstrap Particle Filter & Simulated Tracking",
+        "Feynman–Kac Implementation and Ground-Truth State Recovery (p = 4)",
+        5,
+    )
+
+    lx, lw = SLIDE_MARGIN_X, 4.18
+    # Top setup card with ESS equation
+    add_rounded_card(slide, lx, CONTENT_TOP, lw, 3.04, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
+    ix = lx + CARD_PAD_X
+    iw = lw - 2 * CARD_PAD_X
+    add_textbox(
+        slide, left=ix, top=CONTENT_TOP + CARD_PAD_TOP, width=iw, height=CARD_TITLE_H,
+        text="Feynman–Kac Setup in particles", font_size=TITLE_DENSE, bold=True, color=NAVY, valign=MSO_ANCHOR.MIDDLE,
+    )
+    add_bullets(
+        slide,
+        left=ix,
+        top=CONTENT_TOP + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
+        width=iw,
+        height=1.55,
+        items=[
+            ("Bootstrap SMC:", "N = 1,000 particles in particles.SMC (seed 42) on 10D latent state."),
+            ("Resampling & Bands:", "Systematic resampling + 5th–95th particle credibility bands."),
+        ],
+        font_size=BODY_DENSE,
+        space_after=8.0,
+    )
+    add_equation_exact(
+        slide,
+        ASSETS_DIR / "eq_bpf_ess.png",
+        left=ix,
+        top=CONTENT_TOP + 2.18,
+        max_w=iw,
+        max_h=0.66,
+    )
+
+    # Compact 5-row Simulated Metrics table for visual variety
+    add_styled_table(
+        slide,
+        left=lx,
+        top=4.74,
+        col_widths=[2.78, 1.40],
+        headers=["Simulated Metric (T = 1,258)", "Value"],
+        rows=[
+            ["SPX Volatility RMSE", "0.180"],
+            ["Gold Volatility RMSE", "0.379"],
+            ["SPX–Gold Correlation RMSE", "0.026"],
+            ["Simulated Log-Likelihood", "-9885.50"],
+            ["Mean Daily ESS", "401.3 / 1000"],
+        ],
+        font_size=10.8,
+        row_height=0.30,
+        header_height=0.34,
+    )
+
+    # Right 4-panel tracking + ESS figure
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "pres_sim_tracking.png",
+        left=5.18,
+        top=CONTENT_TOP - 0.04,
+        max_w=7.35,
+        max_h=4.68,
+    )
+    add_textbox(
+        slide,
+        left=5.18,
+        top=6.20,
+        width=7.35,
+        height=0.38,
+        text="True hidden states (dashed black) track inside 90% credibility bands; sharp shocks drop ESS below 500.",
+        font_size=11.5,
+        italic=True,
+        color=STEEL,
+        align=PP_ALIGN.CENTER,
+        valign=MSO_ANCHOR.MIDDLE,
+    )
+
+
+def build_slide_06_clt_resampling_visual(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Monte Carlo CLT Scaling & Resampling",
+        "Variance Decay Across N and Real 4-Asset Log-Likelihood Verification",
+        6,
+    )
+
+    # Top-left: Enlarged CLT variance decay + ESS chart
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "chart_slide10_clt.png",
+        left=SLIDE_MARGIN_X,
+        top=CONTENT_TOP - 0.04,
+        max_w=5.70,
+        max_h=3.40,
+    )
+    # Top-right: Enlarged Adaptive vs. Every-Step Resampling & Table 2 chart
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "chart_slide6_resampling.png",
+        left=6.68,
+        top=CONTENT_TOP - 0.04,
+        max_w=5.85,
+        max_h=3.40,
+    )
+
+    # Bottom full-width crisp takeaways card (no redundant CLT table; exact numbers in App. A2)
+    add_titled_bullet_card(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=5.02,
+        width=USABLE_W,
+        height=1.56,
+        title="Key Monte Carlo Diagnostic Takeaways",
+        items=[
+            ("CLT O(N^{-1/2}) Scaling:", "Empirical Std(log L) halves from N=250 to 1,000 (7.56 → 3.66) while ESS stays ~40% of N."),
+            ("Every-Step Resampling (γ=1.0):", "Halves 10D COVID-shock variance (9.11 → 4.16) and matches Szczepocki (2023) (-9975.17 vs. -9972.73)."),
+        ],
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
+        space_after=7.0,
+        title_space_after=6.5,
+    )
+
+def build_slide_11_if2_results_visual(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Iterated Filtering (IF2): Recovery & Real Fit",
+        "30-Parameter Synthetic Recovery and Empirical 4-Asset MLE",
+        11,
+    )
+
+    # Top full-width 3-panel visual chart (Trajectory + Bias Range vs. Paper + Mean RMSE)
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "chart_slide15_if2.png",
+        left=SLIDE_MARGIN_X,
+        top=CONTENT_TOP - 0.04,
+        max_w=USABLE_W,
+        max_h=3.26,
+    )
+
+    # Bottom 2 balanced takeaway cards
+    gap_x = 0.28
+    cw = (USABLE_W - gap_x) / 2.0
+    cy, ch = 4.90, 1.68
+    add_titled_bullet_card(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=cy,
+        width=cw,
+        height=ch,
+        title="Real 4-Asset Fit vs. Paper Benchmark",
+        items=[
+            ("10-Run Fixed-PF:", "-9878.71 (±1.10) vs. Paper MLE (-9972.73)."),
+            ("Parameter Concordance:", "Log-vol φ_{i} matches Paper MLE (<0.02)."),
+        ],
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
+        space_after=6.5,
+        title_space_after=6.0,
+    )
+    add_titled_bullet_card(
+        slide,
+        left=SLIDE_MARGIN_X + cw + gap_x,
+        top=cy,
+        width=cw,
+        height=ch,
+        title="Convergence & Recovery Insights",
+        items=[
+            ("Bias Alignment:", "Repo ME ranges overlap Szczepocki (2023) across all 4 parameter groups around zero."),
+            ("Swarm Carry-Over:", "logit(φ) + /50 geometric cooling cuts recovery RMSE by ~10x."),
+        ],
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
+        space_after=6.5,
+        title_space_after=6.0,
+    )
+
+def build_slide_12_pmmh_visual(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Bayesian Estimation: PMMH",
+        "Prior Specification, 9D Posterior Credibility, and 30D Noise Scaling",
+        12,
+    )
+
+    lx, lw = SLIDE_MARGIN_X, 4.78
+    # Top-left: Bayesian Setup + Posterior Formula
+    add_rounded_card(slide, lx, CONTENT_TOP, lw, 3.24, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
+    ix = lx + CARD_PAD_X
+    iw = lw - 2 * CARD_PAD_X
+    add_textbox(
+        slide, left=ix, top=CONTENT_TOP + CARD_PAD_TOP, width=iw, height=CARD_TITLE_H,
+        text="Bayesian Estimation Setup", font_size=TITLE_DENSE, bold=True, color=NAVY, valign=MSO_ANCHOR.MIDDLE,
+    )
+    add_bullets(
+        slide,
+        left=ix,
+        top=CONTENT_TOP + CARD_PAD_TOP + CARD_TITLE_H + CARD_TITLE_GAP,
+        width=iw,
+        height=1.70,
+        items=[
+            ("StructDist Priors:", "Beta(2, 1.5) via LogitD (0 < φ < 1), Normal means μ, and LogNormal σ."),
+            ("6-Chain PMMH:", "Dimension-scaled random-walk covariance in 9D (N=500) and 30D (N=1,000, γ=1.0)."),
+            ("Dimensional Wall:", "In 30D, PF noise (Std ≈ 6.9) exceeds the ~1.5 limit, stalling MH mixing."),
+        ],
+        font_size=BODY_DENSE,
+        space_after=8.0,
+    )
+    add_equation_exact(
+        slide,
+        ASSETS_DIR / "eq_bayes_post.png",
+        left=ix,
+        top=CONTENT_TOP + 2.46,
+        max_w=iw,
+        max_h=0.52,
+    )
+
+    # Bottom-left: Compact 2-row PMMH summary table
+    add_rounded_card(slide, lx, 4.86, lw, 1.72, fill_rgb=CARD_BG, border_rgb=CARD_BORDER)
+    add_textbox(
+        slide, left=ix, top=4.86 + CARD_PAD_TOP, width=iw, height=0.30,
+        text="6-Chain Mixing Summary", font_size=TITLE_DENSE, bold=True, color=NAVY, valign=MSO_ANCHOR.MIDDLE,
+    )
+    add_styled_table(
+        slide,
+        left=ix,
+        top=5.42,
+        col_widths=[1.46, 0.64, 1.16, 1.04],
+        headers=["Dataset", "Acc.", "Fit / CI", "R-hat"],
+        rows=[
+            ["Sim. 2-Asset (9D)", "29.8%", "5/9 in 95% CI", "med 1.06"],
+            ["Real 4-Asset (30D)", "7.1%", "log L -9831.2", "med 6.36"],
+        ],
+        font_size=10.2,
+        row_height=0.31,
+        header_height=0.34,
+        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT, PP_ALIGN.LEFT, PP_ALIGN.RIGHT],
+    )
+
+    # Right: BIG 3-panel PMMH chart
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "chart_slide16_pmmh.png",
+        left=5.78,
+        top=CONTENT_TOP - 0.04,
+        max_w=6.75,
+        max_h=5.08,
+    )
+
+
+def build_slide_14_limitations_conclusion(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Limitations & Conclusion",
+        "Model Boundaries, Next Steps & Verified Project Takeaways",
+        14,
+    )
+
+    # Left column: 3 crisp, non-redundant Limitations with clean horizontal dividers (no vertical blue bars)
+    lx, lw = SLIDE_MARGIN_X, 6.20
+    add_textbox(
+        slide, left=lx, top=CONTENT_TOP, width=lw, height=0.38,
+        text="Model Boundaries & Future Extensions", font_size=TITLE_PRIMARY, bold=True, color=NAVY, valign=MSO_ANCHOR.MIDDLE,
+    )
+    lims = [
+        (
+            "1. Latent Cholesky Interpretability",
+            "Raw AR(1) Cholesky states mix variances and covariances; interpretable volatilities and correlations require reconstructing the full covariance matrix.",
+        ),
+        (
+            "2. Weight Degeneracy Under Extreme Crashes",
+            "During COVID shocks, adaptive ESS drops to ~2.1/1000 (Std 9.11); every-step resampling (γ=1.0) halves variance (Std 4.16) cleanly.",
+        ),
+        (
+            "3. Symmetric Gaussian Innovations",
+            "Current ChMSV omits leverage effects (asymmetric volatility after negative returns) and heavy-tailed Student-t shocks; correlated PMMH or SMC^{2} would unlock full 30D Bayesian inference.",
+        ),
+    ]
+    cur_y = CONTENT_TOP + 0.52
+    for idx_l, (lt, lb) in enumerate(lims):
+        blk_h = 1.26 if idx_l < 2 else 1.54
+        tb = slide.shapes.add_textbox(Inches(lx), Inches(cur_y), Inches(lw), Inches(blk_h))
+        tf = tb.text_frame
+        tf.word_wrap = True
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = Inches(0.0)
+        p1 = tf.paragraphs[0]
+        p1.space_after = Pt(5.0)
+        _add_rich_runs(p1, lt, font_size=TITLE_DENSE, bold=True, color=NAVY)
+        p2 = tf.add_paragraph()
+        p2.line_spacing = 1.20
+        _add_rich_runs(p2, lb, font_size=BODY_DENSE, color=TEXT_DARK)
+        cur_y += blk_h
+        if idx_l < 2:
+            add_hline(slide, left=lx, top=cur_y + 0.08, width=lw, color=CARD_BORDER, weight_pt=0.85)
+            cur_y += 0.20
+
+    # Right column: Tall Dark Navy Conclusion panel with white bullets and generous Primary typography
+    rx, rw = 7.36, 5.17
+    add_rounded_card(slide, rx, CONTENT_TOP, rw, 5.04, fill_rgb=NAVY, border_rgb=None, adj=0.03)
+    ix, iw = rx + 0.28, rw - 0.56
+    tb_c = slide.shapes.add_textbox(Inches(ix), Inches(CONTENT_TOP + 0.24), Inches(iw), Inches(4.56))
+    tf_c = tb_c.text_frame
+    tf_c.word_wrap = True
+    tf_c.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf_c.margin_left = tf_c.margin_right = tf_c.margin_top = tf_c.margin_bottom = Inches(0.0)
+
+    p_hdr = tf_c.paragraphs[0]
+    p_hdr.space_after = Pt(16.0)
+    _add_rich_runs(p_hdr, "Key Project Conclusions", font_size=19.0, bold=True, color=WHITE)
+
+    concl_pts = [
+        ("Empirical Alignment:", "1,258 Stooq returns verified; Warsaw midnight ETH aligns the 2020 crash."),
+        ("Safe-Haven Verdict:", "No asset is a strong safe haven; Gold is the most stable diversifier."),
+        ("Frequentist IF2 (30D):", "Converges reliably in 30D, beating the paper baseline (-9878.71 vs. -9972.73)."),
+        ("Bayesian PMMH:", "Delivers calibrated 9D posteriors (R-hat 1.06) and quantifies the 30D PF-noise barrier."),
+    ]
+    for ci, (lead, body) in enumerate(concl_pts):
+        pc = tf_c.add_paragraph()
+        pc.space_after = Pt(16.0 if ci < len(concl_pts) - 1 else 0.0)
+        pc.line_spacing = 1.22
+        _enable_bullet_xml(pc, char="•", color_hex="FFFFFF")
+        _add_rich_runs(pc, lead + " ", font_size=BODY_PRIMARY, bold=True, color=WHITE)
+        _add_rich_runs(pc, body, font_size=BODY_PRIMARY, bold=False, color=SOFT_WHITE)
+
+def build_slide_a1_appendix_table1(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Appendix A1: Empirical Dataset Profiling",
+        "Backup Slide: Stooq Summary Statistics (Table 1) & Close-Time Verification",
+        "A1",
+    )
+    add_styled_table(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=CONTENT_TOP,
+        col_widths=[1.10, 0.80, 0.86, 0.86, 0.88, 0.90, 0.88],
+        headers=["Asset", "Mean", "St.Dev.", "Skew.", "Kurt.", "Min", "Max"],
+        rows=[
+            ["SPX", "0.035", "1.374", "-0.770", "16.221", "-12.765", "8.968"],
+            ["Gold", "0.033", "0.926", "-0.413", "6.528", "-5.868", "4.605"],
+            ["Bitcoin", "0.102", "4.302", "-0.262", "8.485", "-32.360", "23.230"],
+            ["Ethereum", "0.092", "5.693", "-0.445", "8.553", "-42.446", "31.151"],
+        ],
+        font_size=10.3,
+        row_height=0.38,
+    )
+    add_textbox(
+        slide, left=SLIDE_MARGIN_X, top=3.62, width=6.28, height=0.34,
+        text="Paper (Table 1) vs. Replicated Dataset", font_size=14.0, bold=True, color=NAVY,
+    )
+    add_styled_table(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=4.00,
+        col_widths=[1.02, 1.56, 3.70],
+        headers=["Asset", "Paper vs. Repo", "Alignment Note"],
+        rows=[
+            ["SPX", "Exact Match", "Fixed 16:00 EST closing bell across all metrics"],
+            ["Gold", "Spot xauusd", "Mean 0.033 & St.Dev. 0.926 (not GC=F futures)"],
+            ["Bitcoin", "4.305 vs. 4.302", "Early Stooq reciprocal FX rounding (~0.005%)"],
+            ["Ethereum", "-42.86 vs. -42.45", "Warsaw midnight (00:00 CET) aligns COVID crash"],
+        ],
+        font_size=10.0,
+        row_height=0.51,
+        header_height=0.38,
+        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
+    )
+    add_picture_fit(
+        slide,
+        ASSETS_DIR / "chart_slide5_stats.png",
+        left=7.30,
+        top=CONTENT_TOP,
+        max_w=5.23,
+        max_h=2.40,
+    )
+    add_titled_bullet_card(
+        slide,
+        left=7.30,
+        top=4.06,
+        width=5.23,
+        height=2.52,
+        title="Key Data Alignment Findings",
+        items=[
+            ("ETH Timestamp Discovery:", "00:00 UTC feeds distort 12 Mar 2020 to -55.07%; Warsaw midnight matches Table 1 (-42.45%, kurtosis 8.55)."),
+            ("Common Trading Calendar:", "Retains 1,259 aligned trading days across all 4 Stooq feeds (T = 1,258 returns)."),
+        ],
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
+        space_after=8.0,
+    )
+
+
+def build_slide_a2_appendix_table2(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Appendix A2: Synthetic Testbeds & Table 2 Metrics",
+        "Backup Slide: Detailed CLT Particle Counts and Log-Likelihood Tables",
+        "A2",
+    )
+    # Left: Synthetic Testbeds table + CLT Particle Count table
+    add_textbox(
+        slide, left=SLIDE_MARGIN_X, top=CONTENT_TOP, width=5.55, height=0.34,
+        text="Synthetic Ground-Truth Configurations", font_size=TITLE_DENSE, bold=True, color=NAVY,
+    )
+    add_styled_table(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=CONTENT_TOP + 0.40,
+        col_widths=[1.45, 1.90, 2.20],
+        headers=["Config", "2-Asset (p=2)", "4-Asset (p=4)"],
+        rows=[
+            ["Assets", "SPX, Gold", "SPX, Gold, BTC, ETH"],
+            ["States (d_{x})", "3 (h_{1}, h_{2}, q_{21})", "10 (4 h_{i}, 6 q_{ij})"],
+            ["Parameters", "9 (Table 2 sub)", "30 (Table 2 full)"],
+            ["Length (T)", "500", "1,258"],
+        ],
+        font_size=10.2,
+        row_height=0.38,
+        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.LEFT],
+    )
+    add_textbox(
+        slide, left=SLIDE_MARGIN_X, top=4.06, width=5.55, height=0.34,
+        text="Simulated 4-Asset CLT Scaling (10 Runs per N)", font_size=TITLE_DENSE, bold=True, color=NAVY,
+    )
+    add_styled_table(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=4.46,
+        col_widths=[1.25, 1.25, 1.00, 1.00, 1.05],
+        headers=["Particles (N)", "Mean log L", "Std log L", "SE log L", "Mean ESS"],
+        rows=[
+            ["250", "-9904.59", "7.56", "2.39", "103.2"],
+            ["500", "-9889.84", "5.28", "1.67", "203.0"],
+            ["1000", "-9885.20", "3.66", "1.16", "402.6"],
+            ["2000", "-9880.92", "2.89", "0.91", "798.7"],
+        ],
+        font_size=10.2,
+        row_height=0.40,
+        header_height=0.38,
+    )
+
+    # Right: Real 4-Asset Log-Likelihood vs. Table 2
+    rx = 6.68
+    add_textbox(
+        slide, left=rx, top=CONTENT_TOP, width=5.85, height=0.34,
+        text="Real 4-Asset Log-Likelihood vs. Paper Table 2 (N = 1,000)", font_size=TITLE_DENSE, bold=True, color=NAVY,
+    )
+    add_styled_table(
+        slide,
+        left=rx,
+        top=CONTENT_TOP + 0.40,
+        col_widths=[1.85, 1.35, 1.35, 1.30],
+        headers=["Metric", "Adap. (γ=0.5)", "Step (γ=1.0)", "Paper Table 2"],
+        rows=[
+            ["Mean Log-Lik.", "-9975.09", "-9975.42", "-9972.73"],
+            ["logmeanexp (pomp)", "-9962.88", "-9975.17", "-9972.73*"],
+            ["Single-Run Std", "9.11", "4.16", "--"],
+            ["SE / Jackknife SE", "2.88 / 6.24", "1.32 / 1.12", "0.65 (12 runs)"],
+            ["Mean / Min ESS", "404.2 / 2.1", "476.3 / 1.8", "--"],
+        ],
+        font_size=10.2,
+        row_height=0.46,
+        header_height=0.40,
+    )
+    add_titled_bullet_card(
+        slide,
+        left=rx,
+        top=4.84,
+        width=5.85,
+        height=1.74,
+        title="Note on pomp logmeanexp vs. Single-Run Std",
+        items=[
+            ("Variance Reduction:", "Every-step resampling (γ=1.0) halves single-run variance under extreme 10D COVID crashes."),
+            ("Reproducibility:", "10-run jackknife SE (1.12) aligns with Szczepocki (2023) 12-run pomp SE (0.65)."),
+        ],
+        title_size=TITLE_DENSE,
+        font_size=BODY_DENSE,
+        space_after=6.5,
+        title_space_after=6.0,
+    )
+
+
+def build_slide_a3_appendix_estimation_tables(prs: Presentation) -> None:
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    add_header_footer(
+        slide,
+        "Appendix A3: IF2 & PMMH Summary Tables",
+        "Backup Slide: Table 3 Parameter Recovery (10 Runs) & Multi-Chain PMMH Metrics",
+        "A3",
+    )
+    # Top: Table 3 Simulated Parameter Recovery
+    add_textbox(
+        slide, left=SLIDE_MARGIN_X, top=CONTENT_TOP, width=USABLE_W, height=0.34,
+        text="IF2 Table 3: Simulated 30-Parameter Recovery Across 10 Independent Runs", font_size=TITLE_DENSE, bold=True, color=NAVY,
+    )
+    add_styled_table(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=CONTENT_TOP + 0.40,
+        col_widths=[3.10, 2.85, 2.85, 2.93],
+        headers=["Parameter Group", "Repo ME Range", "Repo Mean RMSE", "Paper Table 3 ME"],
+        rows=[
+            ["Log-Vol Means (μ_{i})", "-0.16 .. 0.16", "0.264", "-0.23 .. 0.17"],
+            ["Log-Vol Persistence (φ_{i})", "-0.16 .. 0.03", "0.130", "-0.02 .. 0.08"],
+            ["Log-Vol Noise (σ_{η,i})", "-0.02 .. 0.10", "0.152", "-0.05 .. 0.10"],
+            ["Cholesky Factors (q_{ij}: μ, φ, σ)", "-0.31 .. 0.31", "0.200", "-0.19 .. 0.16"],
+        ],
+        font_size=11.0,
+        row_height=0.44,
+        header_height=0.42,
+    )
+
+    # Bottom: PMMH Summary Table
+    add_textbox(
+        slide, left=SLIDE_MARGIN_X, top=4.34, width=USABLE_W, height=0.34,
+        text="Bayesian PMMH: 6-Chain Posterior & Mixing Diagnostics", font_size=TITLE_DENSE, bold=True, color=NAVY,
+    )
+    add_styled_table(
+        slide,
+        left=SLIDE_MARGIN_X,
+        top=4.74,
+        col_widths=[2.50, 1.55, 2.40, 2.60, 2.68],
+        headers=["Dataset & Dim", "Acc. Rate", "Fit / Coverage", "Split R-hat", "Runtime (6 Chains)"],
+        rows=[
+            ["Simulated 2-Asset (9D)", "29.8%", "5/9 in 95% CI (MAE 0.112)", "1.00–1.47 (med 1.06)", "~2.3 min (4k iters)"],
+            ["Real 4-Asset (30D)", "7.1%", "log L -9831.2 (exploratory)", "3.55–25.6 (med 6.36)", "~5.6 min (1.2k iters)"],
+        ],
+        font_size=11.0,
+        row_height=0.52,
+        header_height=0.42,
+        col_aligns=[PP_ALIGN.LEFT, PP_ALIGN.RIGHT, PP_ALIGN.LEFT, PP_ALIGN.LEFT, PP_ALIGN.RIGHT],
+    )
 
 
 def main() -> None:
@@ -2121,29 +2782,30 @@ def main() -> None:
     prs.slide_width = Inches(SLIDE_W)
     prs.slide_height = Inches(SLIDE_H)
 
+    # 15 Main Presentation Slides (~12m 15s speaking budget)
     build_slide_01_title(prs)
-    build_slide_02_agenda(prs)
-    build_slide_03_use_case(prs)
-    build_slide_04_architecture(prs)
-    build_slide_05_datasets_profiling(prs)
-    build_slide_06_fig1_reproduction(prs)
-    build_slide_07_chmsv_model(prs)
-    build_slide_08_simulated_benchmarks(prs)
-    build_slide_09_bpf_sim_tracking(prs)
-    build_slide_10_sensitivity_table2(prs)
-    build_slide_11_fig2_volatilities(prs)
-    build_slide_12_fig3_spx_corr(prs)
-    build_slide_13_fig4_candidate_corr(prs)
-    build_slide_14_if2_setup(prs)
-    build_slide_15_if2_results(prs)
-    build_slide_16_bayesian_pmcmc(prs)
-    build_slide_17_head_to_head(prs)
-    build_slide_18_discussion(prs)
-    build_slide_19_conclusion(prs)
-    build_slide_20_questions(prs)
+    build_slide_02_agenda_compact(prs)
+    build_slide_03_motivation_and_data(prs)
+    build_slide_07_chmsv_model(prs, page_num=4)
+    build_slide_05_bpf_tracking_visual(prs)
+    build_slide_06_clt_resampling_visual(prs)
+    build_slide_11_fig2_volatilities(prs, page_num=7)
+    build_slide_12_fig3_spx_corr(prs, page_num=8)
+    build_slide_13_fig4_candidate_corr(prs, page_num=9)
+    build_slide_14_if2_setup(prs, page_num=10)
+    build_slide_11_if2_results_visual(prs)
+    build_slide_12_pmmh_visual(prs)
+    build_slide_17_head_to_head(prs, page_num=13)
+    build_slide_14_limitations_conclusion(prs)
+    build_slide_20_questions(prs, page_num=15)
+
+    # 3 Backup / Appendix Slides (detailed tables for Q&A)
+    build_slide_a1_appendix_table1(prs)
+    build_slide_a2_appendix_table2(prs)
+    build_slide_a3_appendix_estimation_tables(prs)
 
     prs.save(str(OUTPUT_PPTX))
-    print(f"Saved {len(prs.slides)}-slide ENSAE presentation to: {OUTPUT_PPTX}")
+    print(f"Saved {len(prs.slides)}-slide ENSAE presentation (15 main + 3 appendix) to: {OUTPUT_PPTX}")
 
 
 if __name__ == "__main__":

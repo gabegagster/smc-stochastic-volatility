@@ -243,7 +243,10 @@ def _render_text_frame_svg(
 
     avail_h = max(1.0, (y0 + h - mb) - (y0 + mt))
     if tf.vertical_anchor == MSO_ANCHOR.MIDDLE:
-        cy = y0 + mt + max(0.0, (avail_h - total_h) / 2.0)
+        # Optical centering: shift up slightly to account for cap-height offset on line 1
+        first_pt = max((seg[2] for seg in blocks[0][3][0]), default=12.0) if (blocks and blocks[0][3]) else 12.0
+        optical_shift = first_pt * 0.14
+        cy = y0 + mt + (avail_h - total_h) / 2.0 - optical_shift
     elif tf.vertical_anchor == MSO_ANCHOR.BOTTOM:
         cy = max(y0 + mt, y0 + h - mb - total_h)
     else:
