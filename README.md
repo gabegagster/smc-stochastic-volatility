@@ -31,15 +31,17 @@ This repository contains the codebase for our group project on **Multivariate St
 │   ├── table1_summary_statistics.pdf        <- Compiled PDF ready for preview / reports
 │   ├── tab_descriptive_stats.tex            <- Table fragment ready to \input into reports
 │   └── tab_comparison_paper.tex             <- Comparison fragment ready to \input into reports
+├── presentation/
+│   ├── smc_chmsv_ensae_presentation.pdf     <- Final 16:9 viva presentation (PDF)
+│   └── smc_chmsv_ensae_presentation.pptx    <- Final 16:9 viva presentation (PowerPoint)
 ├── src/
 │   ├── __init__.py                          <- Package exports for ChMSV models, helpers, estimation, and data loaders
 │   ├── base_model.py                        <- Role 1: Data & Base ChMSV Model Setup (Gabriel)
 │   ├── filtering.py                         <- Role 2: Bootstrap PF, CLT Scaling & Dynamic Correlations
-│   ├── smoothing.py                         <- Placeholder for teammate modules
 │   └── estimation.py                        <- Role 3 (IF2 MLE) & Role 4 (PMMH Bayesian inference & comparison)
 ├── run_pipeline.py                          <- Role 1 setup & verification runner script
 ├── requirements.txt                         <- Python dependencies
-└── README.md                                <- Project overview & teammate quick-start guide
+└── README.md                                <- Project overview, reproduction guide, and references
 ```
 
 ---
@@ -163,15 +165,20 @@ Detailed LaTeX summary statistics and replication tables are available in the [`
 
 ---
 
-## Project Roles & Milestones
+## How to Reproduce
 
-* **Milestone 1 (Setup & Algorithm Code):** by Nov 8 (Oct 27 for Role 1)
-* **Milestone 2 (Simulated Data Benchmark & 10-Run Variability):** by Nov 29
-* **Milestone 3 (Real 4-Asset Run & Final Plots):** by Dec 20 (Final submission: Jan 10)
+1. **Slides:** Open `presentation/smc_chmsv_ensae_presentation.pdf` (or `.pptx`) for the full viva presentation.
+2. **Data & Model Verification:** Run `python run_pipeline.py` to rebuild the cleaned real datasets, regenerate the 2-asset and 4-asset simulated benchmarks, verify the `ChMSV` state-space classes in `particles`, and save the data overview plots in `plots/`.
+3. **Full Analysis Notebook:** Open `notebooks/smc_stochastic_volatility.ipynb` to run or inspect all four project components end-to-end:
+   * **Task 1 (Bootstrap PF):** Filtered volatilities, dynamic correlations (Figs. 2, 3, 4), ESS diagnostics, and 10-run Monte Carlo variability / CLT scaling (`src/filtering.py`).
+   * **Tasks 2 & 3 (Iterated Filtering, IF2):** 2-asset sanity check, 10-run 4-asset ME/RMSE recovery benchmark (Table 3), and real 4-asset estimation (`src/estimation.py`, outputs in `results/`).
+   * **Task 4 (Bayesian PMMH & Comparison):** Multi-chain PMMH via `particles.mcmc.PMMH`, split R-hat diagnostics, and head-to-head comparison against IF2 (`src/estimation.py`, cached chains and summaries in `results/role4/`).
 
-| Role | Focus Area | Key Deliverables |
-| :--- | :--- | :--- |
-| **1. Data & Base ChMSV Model Setup** (Gabriel) | `src/base_model.py`, `data/`, `notebooks/`, `tables/` | 4-asset & 2-asset `ChMSV` classes in `particles`, state-to-correlation helpers (Eqs. 4–7), cleaned real 4-asset dataset (2018–2023), 2-asset & 4-asset simulated datasets, LaTeX tables |
-| **2. Task 1 – Bootstrap PF & Dynamic Correlations** | `src/filtering.py` | Bootstrap PF pipeline extracting volatilities, dynamic correlations & log-likelihoods; 10-run variability benchmark on simulated data; reproduction of Figs. 2, 3, 4 on real data |
-| **3. Task 2 & 3 – Iterated Filtering (IF2)** | `src/estimation.py`, `results/` | Implemented IF2 (Ionides et al., 2015) with full swarm carry-over, logit persistence & continuous `pomp` cooling (`alpha = 0.5` per 50 iters); 10-run ME/RMSE recovery (Table 3) & real 4-asset estimation |
-| **4. Task 4 – Competing Estimator (PMMH)** | `src/estimation.py`, `results/role4/`, `tables/` | Implemented Bayesian PMMH via `particles.mcmc.PMMH` (`StructDist` priors with `LogitD(Beta(2, 1.5))` persistence, `ESSrmin=1.0`, multi-core chains), split R-hat diagnostics, and head-to-head comparison vs. IF2 |
+---
+
+## References & Attribution
+
+* **Reference Paper:** Szczepocki, P. (2023). *Estimation of the Cholesky Multivariate Stochastic Volatility Model Using Iterated Filtering.* Econometrics. Ekonometria. Advances in Applied Data Analysis, 27(4), 44-58.
+* **SMC & PMMH Framework:** Chopin, N. & Papaspiliopoulos, O. (2020). *An Introduction to Sequential Monte Carlo*, Springer, and the [`particles`](https://github.com/nchopin/particles) Python library (`particles.state_space_models`, `particles.SMC`, `particles.mcmc.PMMH`).
+* **Iterated Filtering (IF2) & Cooling Schedule:** Ionides, E. L., Nguyen, D., Atchadé, Y., Stoev, S., & King, A. A. (2015). *Inference for dynamic and latent variable models via iterated, perturbed Bayes maps.* PNAS, 112(3), 719-724. The continuous geometric cooling schedule (`alpha = 0.5` per 50 iterations) follows the `pomp` R package convention (`mif2`).
+* **Data Source:** Historical daily closing prices (4 June 2018 to 4 June 2023) retrieved from [Stooq.pl](https://stooq.pl/) (`spx`, `xauusd`, `btcusd`, `ethusd`).
