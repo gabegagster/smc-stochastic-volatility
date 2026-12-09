@@ -1,38 +1,22 @@
 """
 Data & Base ChMSV Model Setup
 
-Implements the Cholesky Multivariate Stochastic Volatility (ChMSV) state-space model
-and data pipeline based on:
+Implements the Cholesky Multivariate Stochastic Volatility (ChMSV) state-space
+model (`ChMSV`, `ChMSV4Asset`, `ChMSV2Asset`) and data pipeline based on:
     Szczepocki, P. (2023). "Estimation of the Cholesky Multivariate Stochastic
     Volatility Model Using Iterated Filtering." Econometrics. Ekonometria.
-    Advances in Applied Data Analysis, 27(4), 44–58.
+    Advances in Applied Data Analysis, 27(4), 44-58.
 
-Deliverables in this module:
-1. `ChMSV` (`ChMSV4Asset`, `ChMSV2Asset`) subclassing `particles.state_space_models.StateSpaceModel`:
-   - Supports general p-dimensional ChMSV models:
-     * Full 4-asset model (p = 4): 10 hidden states, 30 parameters (Table 2 defaults)
-     * Fast 2-asset model (p = 2): 3 hidden states, 9 parameters (SPX & Gold subset)
-   - Vectorized, zero-overhead custom `ProbDist` classes (`ChMSVInitDist`,
-     `ChMSVTransDist`, `ChMSVObsDist`) implementing Equations (1)–(3) & (8)–(11).
-2. State-to-Correlation transformation helpers (Equations 4, 5, 6, 7):
-   - `states_to_cholesky_factors`
-   - `states_to_covariance`
-   - `states_to_volatility_and_correlation`
-3. Real 4-asset dataset pipeline (SPX, Gold, Bitcoin, Ethereum, June 4, 2018 – June 4, 2023,
-   T = 1258 daily percentage log-returns) and Table 1 summary statistics verification.
-4. Simulated test dataset generators and loaders:
-   - Full 4-asset simulated dataset (`data/processed/simulated_4assets_chmsv.csv`, T = 1258)
-   - Fast 2-asset simulated dataset (`data/processed/simulated_2assets_chmsv.csv`, T = 500)
+Includes vectorized `ProbDist` classes (`ChMSVInitDist`, `ChMSVTransDist`,
+`ChMSVObsDist`), state-to-covariance/volatility/correlation transforms, and
+real/simulated 2-asset and 4-asset dataset loaders.
 """
 
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cache")
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt

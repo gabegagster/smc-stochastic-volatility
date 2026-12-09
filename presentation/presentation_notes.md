@@ -86,15 +86,15 @@
 - Right cards: summarize the trade-off across accuracy, uncertainty/mixing, and runtime (`~1.8 min` for 30D IF2 vs. `~5.6 min` for 6-chain 30D PMMH).
 
 ### Slide 14 - Limitations & Conclusion (`1:00`, Tomàs: Left / Matteo: Right)
-- **Left column - Model Boundaries & Future Extensions (`0:30`, Tomàs):**
-  1. **Latent Cholesky Interpretability:** Raw AR(1) Cholesky states mix variances and covariances; interpretable volatilities and correlations require reconstructing `Sigma_t`.
-  2. **Weight Degeneracy Under Extreme Crashes:** During COVID shocks, adaptive ESS drops to `~2.1/1000` (`Std 9.11`); every-step resampling (`gamma = 1.0`) halves variance (`Std 4.16`).
-  3. **Symmetric Gaussian Innovations:** Current ChMSV omits leverage effects and heavy-tailed Student-t shocks; correlated PMMH or `SMC^2` unlocks full 30D Bayes.
-- **Right column - Key Project Conclusions (`0:30`, Matteo):**
-  1. **Empirical Alignment:** 1,258 Stooq returns verified; Warsaw midnight ETH aligns the 2020 crash.
-  2. **Safe-Haven Verdict:** No asset is a strong safe haven; Gold is the most stable diversifier.
-  3. **Frequentist IF2 (30D):** Converges reliably in 30D, beating the paper baseline (`-9878.71` vs. `-9972.73`).
-  4. **Bayesian PMMH:** Delivers calibrated 9D posteriors (`R-hat 1.06`) and quantifies the 30D PF-noise barrier.
+- Left column - Model Boundaries & Future Extensions (`0:30`, Tomàs):
+  1. Latent Cholesky Interpretability: Raw AR(1) Cholesky states mix variances and covariances; interpretable volatilities and correlations require reconstructing `Sigma_t`.
+  2. Weight Degeneracy Under Extreme Crashes: During COVID shocks, adaptive ESS drops to `~2.1/1000` (`Std 9.11`); every-step resampling (`gamma = 1.0`) halves variance (`Std 4.16`).
+  3. Symmetric Gaussian Innovations: Current ChMSV omits leverage effects and heavy-tailed Student-t shocks; correlated PMMH or `SMC^2` unlocks full 30D Bayes.
+- Right column - Key Project Conclusions (`0:30`, Matteo):
+  1. Empirical Alignment: 1,258 Stooq returns verified; Warsaw midnight ETH aligns the 2020 crash.
+  2. Safe-Haven Verdict: No asset is a strong safe haven; Gold is the most stable diversifier.
+  3. Frequentist IF2 (30D): Converges reliably in 30D, beating the paper baseline (`-9878.71` vs. `-9972.73`).
+  4. Bayesian PMMH: Delivers calibrated 9D posteriors (`R-hat 1.06`) and quantifies the 30D PF-noise barrier.
 
 ### Slide 15 - Questions? (`0:15`, Matteo / All)
 - Matteo thanks Prof. Chopin and opens the floor for questions with the whole team (Appendix Slides A1-A3 ready for detailed Table 1, Table 2, Table 3, and PMMH numbers).
@@ -102,6 +102,6 @@
 ---
 
 ## Backup Appendix Slides (Q&A Only)
-- **Appendix A1 (Slide 16):** Full Table 1 Stooq summary statistics, Paper vs. Repo alignment table, and St.Dev./Kurtosis bar charts.
-- **Appendix A2 (Slide 17):** Synthetic testbed configurations, full CLT particle count table (`N = 250..2000`), and Real 4-Asset Log-Likelihood vs. Paper Table 2 table.
-- **Appendix A3 (Slide 18):** Full Table 3 IF2 10-run parameter recovery table and 6-chain PMMH diagnostic table (9D & 30D).
+- Appendix A1 (Slide 16): Full Table 1 Stooq summary statistics, Paper vs. Repo alignment table, and St.Dev./Kurtosis bar charts.
+- Appendix A2 (Slide 17): Synthetic testbed configurations, full CLT particle count table (`N = 250..2000`), and Real 4-Asset Log-Likelihood vs. Paper Table 2 table.
+- Appendix A3 (Slide 18): Full Table 3 IF2 10-run parameter recovery table and 6-chain PMMH diagnostic table (9D & 30D).

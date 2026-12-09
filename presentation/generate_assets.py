@@ -3,11 +3,8 @@
 
 from __future__ import annotations
 
-import os
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cache")
 
 import cairosvg
 import matplotlib

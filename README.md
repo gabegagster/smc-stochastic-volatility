@@ -21,7 +21,8 @@ This repository contains the codebase for our group project on **Multivariate St
 │       ├── simulated_2assets_chmsv.csv      <- Fast 2-asset simulated dataset (3 states, 9 params, T = 500)
 │       └── simulated_2assets_metadata.json  <- Ground-truth Table 2 parameters & metadata (p = 2)
 ├── notebooks/
-│   └── smc_stochastic_volatility.ipynb      <- Main end-to-end Jupyter notebook (data, filtering, IF2 & PMMH)
+│   ├── smc_stochastic_volatility.ipynb      <- Main end-to-end Jupyter notebook (data, filtering, IF2 & PMMH)
+│   └── smc_stochastic_volatility.html       <- Exported standalone HTML version of the notebook
 ├── plots/
 │   ├── fig1_real_4assets_prices_and_returns.png <- Reproduction of Fig. 1 (Szczepocki, 2023)
 │   └── simulated_chmsv_datasets_overview.png    <- Ground-truth volatilities & correlations of simulated data
@@ -66,12 +67,12 @@ $$
 
 ### Latent State Vector (d_x = p(p + 1) / 2)
 
-* **4-Asset Model** (`ChMSV` / `ChMSV4Asset`, p = 4, d_x = 10 hidden states, 30 parameters):
+* 4-Asset Model (`ChMSV` / `ChMSV4Asset`, p = 4, d_x = 10 hidden states, 30 parameters):
   ```text
   X_t = (h_{1,t}, h_{2,t}, h_{3,t}, h_{4,t}, q_{21,t}, q_{31,t}, q_{41,t}, q_{32,t}, q_{42,t}, q_{43,t})'
   ```
 
-* **Fast 2-Asset Model** (`ChMSV2Asset`, p = 2, d_x = 3 hidden states, 9 parameters: SPX & Gold):
+* Fast 2-Asset Model (`ChMSV2Asset`, p = 2, d_x = 3 hidden states, 9 parameters: SPX & Gold):
   ```text
   X_t = (h_{1,t}, h_{2,t}, q_{21,t})'
   ```
@@ -149,10 +150,10 @@ corr_pairs = out["corr_pairs"]  # shape: (1258, 6) -> (1,2), (1,3), (1,4), (2,3)
 ## Real Dataset Overview
 
 The empirical dataset covers daily observations from **4 June 2018 to 4 June 2023** across four assets (T = 1258 common daily return observations):
-* **SPX**: Standard & Poor's 500 index
-* **Gold**: Spot gold (XAU/USD)
-* **Bitcoin**: Spot Bitcoin (BTC/USD)
-* **Ethereum**: Spot Ethereum (ETH/USD)
+* SPX: Standard & Poor's 500 index
+* Gold: Spot gold (XAU/USD)
+* Bitcoin: Spot Bitcoin (BTC/USD)
+* Ethereum: Spot Ethereum (ETH/USD)
 
 Following the paper's methodology, only common trading days present across all four series are included (1,259 price observations yielding T = 1,258 daily percentage log-returns, y_{i,t} = 100 * ln(P_{i,t} / P_{i,t-1})).
 
@@ -167,18 +168,18 @@ Detailed LaTeX summary statistics and replication tables are available in the [`
 
 ## How to Reproduce
 
-1. **Slides:** Open `presentation/smc_chmsv_ensae_presentation.pdf` (or `.pptx`) for the full viva presentation.
-2. **Data & Model Verification:** Run `python run_pipeline.py` to rebuild the cleaned real datasets, regenerate the 2-asset and 4-asset simulated benchmarks, verify the `ChMSV` state-space classes in `particles`, and save the data overview plots in `plots/`.
-3. **Full Analysis Notebook:** Open `notebooks/smc_stochastic_volatility.ipynb` to run or inspect all four project components end-to-end:
-   * **Task 1 (Bootstrap PF):** Filtered volatilities, dynamic correlations (Figs. 2, 3, 4), ESS diagnostics, and 10-run Monte Carlo variability / CLT scaling (`src/filtering.py`).
-   * **Tasks 2 & 3 (Iterated Filtering, IF2):** 2-asset sanity check, 10-run 4-asset ME/RMSE recovery benchmark (Table 3), and real 4-asset estimation (`src/estimation.py`, outputs in `results/`).
-   * **Task 4 (Bayesian PMMH & Comparison):** Multi-chain PMMH via `particles.mcmc.PMMH`, split R-hat diagnostics, and head-to-head comparison against IF2 (`src/estimation.py`, cached chains and summaries in `results/role4/`).
+1. Slides: Open `presentation/smc_chmsv_ensae_presentation.pdf` (or `.pptx`) for the full viva presentation.
+2. Data & Model Verification: Run `python run_pipeline.py` to rebuild the cleaned real datasets, regenerate the 2-asset and 4-asset simulated benchmarks, verify the `ChMSV` state-space classes in `particles`, and save the data overview plots in `plots/`.
+3. Full Analysis Notebook: Open `notebooks/smc_stochastic_volatility.ipynb` (or view `notebooks/smc_stochastic_volatility.html` directly in a browser) to run or inspect all four project components end-to-end:
+   * Task 1 (Bootstrap PF): Filtered volatilities, dynamic correlations (Figs. 2, 3, 4), ESS diagnostics, and 10-run Monte Carlo variability / CLT scaling (`src/filtering.py`).
+   * Tasks 2 & 3 (Iterated Filtering, IF2): 2-asset sanity check, 10-run 4-asset ME/RMSE recovery benchmark (Table 3), and real 4-asset estimation (`src/estimation.py`, outputs in `results/`).
+   * Task 4 (Bayesian PMMH & Comparison): Multi-chain PMMH via `particles.mcmc.PMMH`, split R-hat diagnostics, and head-to-head comparison against IF2 (`src/estimation.py`, cached chains and summaries in `results/role4/`).
 
 ---
 
 ## References & Attribution
 
-* **Reference Paper:** Szczepocki, P. (2023). *Estimation of the Cholesky Multivariate Stochastic Volatility Model Using Iterated Filtering.* Econometrics. Ekonometria. Advances in Applied Data Analysis, 27(4), 44-58.
-* **SMC & PMMH Framework:** Chopin, N. & Papaspiliopoulos, O. (2020). *An Introduction to Sequential Monte Carlo*, Springer, and the [`particles`](https://github.com/nchopin/particles) Python library (`particles.state_space_models`, `particles.SMC`, `particles.mcmc.PMMH`).
-* **Iterated Filtering (IF2) & Cooling Schedule:** Ionides, E. L., Nguyen, D., Atchadé, Y., Stoev, S., & King, A. A. (2015). *Inference for dynamic and latent variable models via iterated, perturbed Bayes maps.* PNAS, 112(3), 719-724. The continuous geometric cooling schedule (`alpha = 0.5` per 50 iterations) follows the `pomp` R package convention (`mif2`).
-* **Data Source:** Historical daily closing prices (4 June 2018 to 4 June 2023) retrieved from [Stooq.pl](https://stooq.pl/) (`spx`, `xauusd`, `btcusd`, `ethusd`).
+* Reference Paper: Szczepocki, P. (2023). *Estimation of the Cholesky Multivariate Stochastic Volatility Model Using Iterated Filtering.* Econometrics. Ekonometria. Advances in Applied Data Analysis, 27(4), 44-58.
+* SMC & PMMH Framework: Chopin, N. & Papaspiliopoulos, O. (2020). *An Introduction to Sequential Monte Carlo*, Springer, and the [`particles`](https://github.com/nchopin/particles) Python library (`particles.state_space_models`, `particles.SMC`, `particles.mcmc.PMMH`).
+* Iterated Filtering (IF2) & Cooling Schedule: Ionides, E. L., Nguyen, D., Atchadé, Y., Stoev, S., & King, A. A. (2015). *Inference for dynamic and latent variable models via iterated, perturbed Bayes maps.* PNAS, 112(3), 719-724. The continuous geometric cooling schedule (`alpha = 0.5` per 50 iterations) follows the `pomp` R package convention (`mif2`).
+* Data Source: Historical daily closing prices (4 June 2018 to 4 June 2023) retrieved from [Stooq.pl](https://stooq.pl/) (`spx`, `xauusd`, `btcusd`, `ethusd`).

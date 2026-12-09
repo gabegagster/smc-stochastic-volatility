@@ -16,10 +16,7 @@ Executes the data and base-model setup pipeline based on Szczepocki (2023):
 
 from __future__ import annotations
 
-import os
 import time
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cache")
 
 import matplotlib.pyplot as plt
 from particles import state_space_models as ssm

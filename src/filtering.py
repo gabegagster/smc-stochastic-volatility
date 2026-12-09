@@ -1,22 +1,15 @@
 """
 Bootstrap Particle Filter & Dynamic Correlation Tracking
 
-Deliverables:
-- `run_bootstrap_filter`: Runs SMC with N particles and extracts daily volatilities, dynamic correlations, log-likelihood, and ESS.
-- `run_10run_variability_benchmark`: Evaluates Monte Carlo standard errors over 10 independent runs (Table 2 check).
-- `plot_figure2_volatilities`: Reproduction of Figure 2 (Daily standard deviations).
-- `plot_figure3_spx_correlations`: Reproduction of Figure 3 (Dynamic correlations with SPX).
-- `plot_figure4_candidate_correlations`: Reproduction of Figure 4 (Cross-correlations between safe havens).
-- `plot_simulation_tracking_benchmark`: Compares estimated volatilities and correlations against their true values on simulated data.
+Implements `run_bootstrap_filter` using `particles.SMC`, the multi-run Monte
+Carlo variability benchmark (`run_10run_variability_benchmark`), simulated
+tracking validation, and plotting helpers for Figures 2, 3, and 4.
 """
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib_cache")
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
