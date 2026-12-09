@@ -7519,6 +7519,37 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="Cholesky-Multivariate-Stochastic-Volatility-(ChMSV)-Project">Cholesky Multivariate Stochastic Volatility (ChMSV) Project<a class="anchor-link" href="#Cholesky-Multivariate-Stochastic-Volatility-(ChMSV)-Project">¶</a></h1><p><strong>Reference Paper:</strong> Szczepocki, P. (2023). <em>Estimation of the Cholesky Multivariate Stochastic Volatility Model Using Iterated Filtering.</em> Econometrics. Ekonometria. Advances in Applied Data Analysis, 27(4), 44–58.<br/>
 <strong>Course:</strong> Sequential Monte Carlo (<code>particles</code>), Prof. Nicolas Chopin</p>
+<h3 id="Team-Contributions">Team Contributions<a class="anchor-link" href="#Team-Contributions">¶</a></h3><table>
+<thead>
+<tr>
+<th style="text-align:left">Member</th>
+<th style="text-align:left">Section</th>
+<th style="text-align:left">Main Contributions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Gabriel Himmelein</td>
+<td style="text-align:left">Section 1</td>
+<td style="text-align:left">Data &amp; Base ChMSV Model: Stooq data alignment, <code>StateSpaceModel</code> setup, synthetic benchmarks</td>
+</tr>
+<tr>
+<td style="text-align:left">Maria-Giulia Salvarani</td>
+<td style="text-align:left">Section 2</td>
+<td style="text-align:left">Bootstrap Particle Filter: Feynman-Kac tracking, CLT &amp; likelihood checks, empirical volatilities &amp; correlations</td>
+</tr>
+<tr>
+<td style="text-align:left">Tomàs Planelles Alonso</td>
+<td style="text-align:left">Section 3</td>
+<td style="text-align:left">Iterated Filtering (IF2): swarm carry-over &amp; cooling, 30D parameter recovery, real 4-asset IF2 MLE</td>
+</tr>
+<tr>
+<td style="text-align:left">Matteo Mola</td>
+<td style="text-align:left">Section 4</td>
+<td style="text-align:left">Bayesian PMMH Estimation: <code>StructDist</code> priors in <code>particles</code>, multi-chain R-hat checks, head-to-head comparison vs. IF2</td>
+</tr>
+</tbody>
+</table>
 <hr/>
 <h2 id="1.-Data-&amp;-Base-ChMSV-Model-Setup">1. Data &amp; Base ChMSV Model Setup<a class="anchor-link" href="#1.-Data-&amp;-Base-ChMSV-Model-Setup">¶</a></h2><h3 id="1.1-Mathematical-Formulation-of-the-ChMSV-State-Space-Model">1.1 Mathematical Formulation of the ChMSV State-Space Model<a class="anchor-link" href="#1.1-Mathematical-Formulation-of-the-ChMSV-State-Space-Model">¶</a></h3><p>For a $p$-dimensional vector of asset log-returns (multiplied by 100) $\mathbb{y}_t = (y_{1,t}, \dots, y_{p,t})'$, the Cholesky Multivariate Stochastic Volatility (ChMSV) model (Equations 1–9 in Szczepocki, 2023) is defined by:</p>
 <p>$$\begin{aligned}
