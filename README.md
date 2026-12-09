@@ -79,7 +79,7 @@ $$
 \Sigma_{t,ii} = \sum_{k=1}^i q_{ik,t}^2 \exp(h_{k,t})
 $$
 
-and off-diagonal elements ($i > j$):
+and off-diagonal elements ($i \gt j$):
 
 $$
 \Sigma_{t,ij} = \sum_{k=1}^j q_{ik,t} q_{jk,t} \exp(h_{k,t})
@@ -149,7 +149,7 @@ The empirical dataset covers daily observations from **4 June 2018 to 4 June 202
 * Bitcoin: Spot Bitcoin (BTC/USD)
 * Ethereum: Spot Ethereum (ETH/USD)
 
-Following the paper's methodology, only common trading days present across all four series are included (1,259 price observations yielding $T = 1{,}258$ daily percentage log-returns, $y_{i,t} = 100 \ln(P_{i,t} / P_{i,t-1})$).
+Following the paper's methodology, only common trading days present across all four series are included (1,259 price observations yielding $T = 1{,}258$ daily percentage log-returns, $`y_{i,t} = 100 \ln(P_{i,t} / P_{i,t-1})`$).
 
 Cleaned datasets and raw price series are stored in:
 * `data/processed/real_4assets_log_returns.csv` (4-asset percentage log-returns, $T = 1258$)
