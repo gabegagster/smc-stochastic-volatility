@@ -22,3 +22,6 @@ Thumbs.db
 
 # Local AI agent instructions (keep locally untracked)
 AGENTS.md
+
+# Local presentation speaker notes (keep locally untracked)
+presentation/presentation_notes.md
